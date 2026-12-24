@@ -1,1 +1,385 @@
-Team-Allan B
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umoja ni Nguvu - For All Groups</title>
+<meta name="theme-color" content="#0a6b2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>
+const myManifest={"name":"Umoja ni Nguvu","short_name":"Umoja","start_url":"./index.html","display":"standalone","background_color":"#0a6b2e","theme_color":"#0a6b2e","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3135/3135715.png","sizes":"512x512","type":"image/png"}]};
+const b=new Blob([JSON.stringify(myManifest)],{type:'application/json'});const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(b);document.head.appendChild(l);
+</script>
+<style>
+body{font-family:Arial;background:#f2f2f2;padding:12px;margin:0}
+h1{text-align:center;color:#0a6b2e;font-size:22px}h3{color:#0a6b2e}
+.card{background:#fff;padding:14px;border-radius:12px;margin-bottom:12px;box-shadow:0 2px 5px #ccc}
+button{background:#0a6b2e;color:#fff;border:none;padding:12px;width:100%;border-radius:8px;font-size:16px;margin-top:8px;cursor:pointer}
+button.small{width:auto;padding:6px 10px;font-size:13px;margin:2px}
+button.red{background:#c62828}button.orange{background:#ef6c00}button.grey{background:#666}button.blue{background:#1565c0}button.purple{background:#6a1b9a}
+input,select,textarea{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+.box{background:#e8f5e9;padding:10px;border-radius:8px;text-align:center;font-weight:bold}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left;font-size:13px}
+.red{color:#c62828;font-weight:bold}.green{color:#0a6b2e;font-weight:bold}
+.passWrap{position:relative}.passWrap input{padding-right:45px}.eye{position:absolute;right:10px;top:10px;font-size:20px;cursor:pointer}
+.flex{display:flex;gap:6px;flex-wrap:wrap}.badge{background:#0a6b2e;color:#fff;padding:2px 8px;border-radius:10px;font-size:12px}
+.row{border:1px solid #eee;padding:8px;border-radius:8px;margin:5px 0}
+#installBar{display:none;background:#0a6b2e;color:#fff;padding:12px;border-radius:10px;text-align:center;margin-bottom:12px}
+#installBar button{background:#fff;color:#0a6b2e;margin-top:6px}
+.tabBtn{flex:1} .tabBtn.active{background:#333}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
+<body>
+<div id="installBar">📲 Install Umoja App like WhatsApp<br><button onclick="installApp()">⬇️ INSTALL APP NOW</button></div>
+
+<div id="authScreen">
+<h1>🇿🇦 UMOJA NI NGUVU</h1>
+<p style="text-align:center">One App - For All Stokvel Groups</p>
+<div style="display:flex;gap:6px"><button class="tabBtn active" id="tabLogin" onclick="showAuth('login')">🔐 LOGIN</button><button class="tabBtn" id="tabSignup" onclick="showAuth('signup')">➕ CREATE GROUP</button><button class="tabBtn" id="tabJoin" onclick="showAuth('join')">👥 JOIN GROUP</button></div>
+<div id="loginBox" class="card">
+<p style="text-align:center">Login To Your Group - Need 3 Things: Username + Password + Group Code</p>
+<input id="lu" placeholder="Username">
+<div class="passWrap"><input id="lp" type="password" placeholder="Password"><span class="eye" onclick="togglePass('lp')">👁️</span></div>
+<input id="lgCode" placeholder="Group Code / PIN e.g. UMO-1234">
+<label><input type="checkbox" id="remember" style="width:auto"> Remember Me</label>
+<button onclick="doLogin()">🔐 LOGIN</button>
+<button class="blue" onclick="showForgot()">🔑 Forgot Password?</button>
+<p id="loginMsg" style="color:red;text-align:center"></p>
+<p style="font-size:12px;text-align:center;color:#666">New user! Contact your admin</p>
+</div>
+
+<div id="forgotBox" class="card" style="display:none">
+<h3>🔑 Forgot Password - Secretary / Member / Owner</h3>
+<p style="font-size:13px">Enter your Username + Group Code + Email. We will send a 6-digit code to your email. No need to call Alain.</p>
+<label>Your Username</label><input id="fUser" placeholder="Your Username e.g. Thandeka">
+<label>Group Code</label><input id="fCode" placeholder="e.g. UMO-1234">
+<label>Email to send code to *</label><input id="fEmail" type="email" placeholder="e.g. secretary@gmail.com">
+<button onclick="sendResetCode()">📩 SEND RESET CODE TO MY EMAIL</button>
+<p id="forgotMsg" style="text-align:center"></p>
+<div id="resetStep2" style="display:none">
+<label>6-Digit Code from Email</label><input id="fResetCode" placeholder="e.g. 123456" inputmode="numeric">
+<label>New Password</label><div class="passWrap"><input id="fNewPass" type="password" placeholder="New Password"><span class="eye" onclick="togglePass('fNewPass')">👁️</span></div>
+<button class="orange" onclick="doResetPassword()">✅ RESET PASSWORD & LOGIN</button>
+</div>
+<button class="grey" onclick="hideForgot()">⬅ Back to Login</button>
+</div>
+
+<div id="signupBox" class="card" style="display:none">
+<h3>➕ Create New Group Account</h3>
+<p style="font-size:13px">Fill ALL - we will send your Group Code to your email. SAVE your Username + Password + Code - you need all 3 to login.</p>
+<label>1. Your Email (for code) *</label><input id="sEmail" type="email" placeholder="e.g. thandeka@gmail.com">
+<label>Your Phone / Preferred Contact Number *</label><input id="sPhone" placeholder="e.g. 082 123 4567">
+<label>Your Full Name (Group Owner) *</label><input id="sOwnerName" placeholder="Owner Name">
+<label>2. Name of The Group *</label><input id="sGroup" placeholder="e.g. Thandeka Stokvel">
+<label>Choose Group Username *</label><input id="sUser" placeholder="e.g. Thandeka">
+<label>Choose Password *</label><div class="passWrap"><input id="sPass" type="password" placeholder="Password"><span class="eye" onclick="togglePass('sPass')">👁️</span></div>
+<label>3. Secretary Details</label><input id="sSecName" placeholder="Secretary Full Name *"><input id="sSecPhone" placeholder="Secretary Phone Number *">
+<label>4. Number of Members in Group *</label><input id="sMaxMembers" type="number" placeholder="e.g. 10 - you cannot add more than this">
+<label>Monthly Amount (R) *</label><input id="sMonthly" type="number" value="200">
+<label>5. Group Logistic Representative</label><input id="sLogName" placeholder="Logistic Rep Name *"><input id="sLogPhone" placeholder="Logistic Rep Contact Number *">
+<button onclick="doSignup()">📩 CREATE GROUP & SEND CODE</button>
+<p id="signupMsg" style="text-align:center"></p>
+<div id="signupResult" style="display:none;background:#e8f5e9;padding:10px;border-radius:8px;text-align:center"></div>
+</div>
+<div id="joinBox" class="card" style="display:none">
+<h3>👥 Join With Group Code</h3>
+<p style="font-size:13px">For MEMBERS invited by an Owner. Ask your Owner for Group Code + Your Username + Password.</p>
+<input id="jCode" placeholder="Group Code e.g. UMO-1234">
+<input id="jUser" placeholder="Your Username (given by Owner)">
+<div class="passWrap"><input id="jPass" type="password" placeholder="Your Password"><span class="eye" onclick="togglePass('jPass')">👁️</span></div>
+<button onclick="doJoin()">👥 JOIN GROUP</button>
+<button class="blue" onclick="showForgot()">🔑 Forgot Password?</button>
+<p id="joinMsg" style="color:red;text-align:center"></p>
+</div>
+</div>
+
+<div id="pendingScreen" class="card" style="display:none">
+<h1>⏳ Waiting For Approval</h1>
+<p id="pendingText" style="text-align:center"></p>
+<p style="text-align:center;font-size:13px">Your Group Code was sent to your email. Share it with your members AFTER Alain approves you.</p>
+<button class="grey" onclick="logout()">⬅ Back to Login</button>
+</div>
+
+<div id="superScreen" class="card" style="display:none">
+<h1>👑 SUPER ADMIN - Alain</h1>
+<p style="text-align:center">Approve / Block Groups - No Thieves Allowed</p>
+<div id="pendingGroups"></div>
+<h3>All Approved Groups</h3><div id="allGroups"></div>
+<button class="blue" onclick="logout()">⬅ Go To Login (Use Group Code To See Home)</button>
+<p style="font-size:12px;text-align:center;color:#666">SUPER = Only to Approve customers.<br>To see Home / Settings, login with your Group Code.</p>
+</div>
+
+<div id="mainApp" style="display:none">
+<h1>🇿🇦 <span id="groupName">UMOJA</span></h1>
+<p style="text-align:center">Welcome <b id="whoIs"></b> <span id="roleBadge" class="badge"></span> | Code: <b id="showCode"></b> | <a href="#" onclick="logout()">Logout</a></p>
+<p style="text-align:center"><span id="monthlyLabel"></span> | Members: <span id="memberCountLabel"></span> | 🟢 Live</p>
+<div style="display:flex;gap:6px"><button onclick="showPage('home')" style="flex:1">🏠 Home</button><button id="settingsBtn" onclick="showPage('settings')" style="flex:1;background:#333">⚙️ Settings</button></div>
+<div id="homePage">
+<div class="card"><div class="box" id="summary">Loading...</div></div>
+<div id="editArea">
+<div class="card"><h3>1. Add Member</h3><p id="limitInfo" style="font-size:12px;color:#666"></p><input id="mName" placeholder="Full Name"><input id="mPhone" placeholder="Phone"><input id="mAddress" placeholder="Address"><input id="mJoin" placeholder="Join Date e.g. Jan 2026"><button onclick="addMember()">➕ ADD MEMBER</button></div>
+<div class="card"><h3>2. Record Contribution</h3><select id="cMember"></select><input id="cMonth" value="Dec 2026"><input id="cAmount" type="number" placeholder="Amount"><button onclick="addContrib()">💰 RECORD CONTRIBUTION</button><p id="cMsg"></p></div>
+<div class="card"><h3>3. Record Help Given</h3><select id="hMember"></select><input id="hAmount" type="number" placeholder="Amount helped"><input id="hDate" placeholder="Date"><input id="hReason" placeholder="Reason"><button onclick="addHelp()">❤️ RECORD HELP</button></div>
+</div>
+<div class="card"><h3>Members</h3><div id="memberList"></div></div>
+<div class="card"><h3>4. Report</h3><label>Check Month:</label><input id="checkMonth" value="Dec 2026" oninput="render()"><h4>Contributions</h4><table><thead><tr><th>Member</th><th>Month</th><th>Amount</th><th>Action</th></tr></thead><tbody id="cList"></tbody></table><h4>Help Given</h4><table><thead><tr><th>Helped</th><th>Amount</th><th>Info</th><th>Action</th></tr></thead><tbody id="hList"></tbody></table><h4>❌ Who Did NOT Pay Yet?</h4><div id="owes"></div></div>
+<div class="card"><h3>📥 Download Proof - For Owner, Secretary & Members</h3><p style="font-size:13px">Download your group progress as Excel / CSV to show proof, share on WhatsApp, or print.</p><button class="purple" onclick="downloadCSV('members')">📥 DOWNLOAD MEMBERS LIST</button><button class="purple" onclick="downloadCSV('contribs')">📥 DOWNLOAD CONTRIBUTIONS</button><button class="purple" onclick="downloadCSV('helps')">📥 DOWNLOAD HELP GIVEN</button><button style="background:#333" onclick="downloadCSV('full')">📥 DOWNLOAD FULL REPORT (All In One)</button></div>
+</div>
+<div id="settingsPage" style="display:none">
+<div class="card" id="groupSettingsCard"><h3>⚙️ Group Settings - Owner & Secretary Can Edit</h3><p style="font-size:12px">Secretary can fix mistakes here (Group Name / Monthly). Max Members can ONLY be changed by Alain.</p><label>Group Name</label><input id="sGroup2"><label>Monthly Amount (R)</label><input id="sMonthly2" type="number"><label>Max Members (Contact Alain to increase)</label><input id="sMax2" type="number" disabled><button onclick="saveSettings()">💾 SAVE GROUP SETTINGS</button><p id="saveSettingsMsg"></p></div>
+<div class="card" id="changeLoginCard"><h3>🔑 Change Logins - OWNER ONLY</h3><p style="font-size:12px">Only the Owner can change logins. Secretary & Member CANNOT change any login.</p><input id="newMyName" placeholder="New Username For ME (Owner)"><div class="passWrap"><input id="newMyPass" type="password" placeholder="New Password For ME (Owner)"><span class="eye" onclick="togglePass('newMyPass')">👁️</span></div><button onclick="changeMyLogin()">💾 CHANGE MY LOGIN</button><p id="changeLoginMsg"></p></div>
+<div class="card" id="manageUsersCard"><h3>👥 Manage Users - OWNER ONLY</h3><p style="font-size:12px">Only Owner can add users and change their logins. Secretary cannot see this. Add Email so Secretary/Member can use Forgot Password themselves.</p><input id="uName" placeholder="New Username"><div class="passWrap"><input id="uPass" type="password" placeholder="New Password"><span class="eye" onclick="togglePass('uPass')">👁️</span></div><input id="uEmail" type="email" placeholder="User Email for Forgot Password (optional but recommended)"><select id="uRole"><option value="secretary">Secretary</option><option value="member">Member - View Only</option><option value="owner">Owner</option></select><button onclick="addUser()">➕ ADD USER</button><div id="userList" style="margin-top:10px"></div></div>
+<div class="card"><h3>📋 My Registration Details</h3><div id="myRegDetails" style="font-size:13px"></div></div>
+<button class="grey" onclick="showPage('home')">⬅ Back to Home</button>
+<button class="red" onclick="logout()">🚪 LOGOUT - Go To Login Page</button>
+</div>
+</div>
+
+<script>
+const firebaseConfig={apiKey:"AIzaSyCwY2c1eaSal-dgkIee1Xc474Y0r8Be6hM",authDomain:"umoja-ni-nguvu-899db.firebaseapp.com",projectId:"umoja-ni-nguvu-899db",storageBucket:"umoja-ni-nguvu-899db.firebasestorage.app",messagingSenderId:"588138351826",appId:"1:588138351826:web:a3f31eb0cfe3a287f6b10b"};
+firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
+// === EMAILJS - REAL KEYS INSERTED ===
+const EMAILJS_PUBLIC="IUR6U8ojiRUecAqhhH", EMAILJS_SERVICE="service_rjq7da5", EMAILJS_TEMPLATE="template_4i7kx48";
+try{ emailjs.init(EMAILJS_PUBLIC);}catch(e){}
+let members=[],contribs=[],helps=[],users=[],currentGroup=null,currentUser=null,role='',deferredPrompt=null,allGroups=[];
+function genCode(){return "UMO-"+Math.floor(1000+Math.random()*9000);}
+function showAuth(which){['login','signup','join'].forEach(w=>{document.getElementById(w+'Box').style.display=w===which?'block':'none';document.getElementById('tab'+w.charAt(0).toUpperCase()+w.slice(1)).classList.toggle('active',w===which);});document.getElementById('forgotBox').style.display='none';}
+function togglePass(id){let p=document.getElementById(id);p.type=p.type==='password'?'text':'password';}
+// === FORGOT PASSWORD - Secretary / Member / Owner - Email Code ===
+function showForgot(){
+  document.getElementById('loginBox').style.display='none';
+  document.getElementById('signupBox').style.display='none';
+  document.getElementById('joinBox').style.display='none';
+  document.getElementById('forgotBox').style.display='block';
+  document.getElementById('resetStep2').style.display='none';
+  document.getElementById('forgotMsg').innerHTML='';
+  if(document.getElementById('lu').value) document.getElementById('fUser').value=document.getElementById('lu').value;
+  if(document.getElementById('lgCode').value) document.getElementById('fCode').value=document.getElementById('lgCode').value;
+}
+function hideForgot(){document.getElementById('forgotBox').style.display='none';showAuth('login');}
+async function sendResetCode(){
+  let u=document.getElementById('fUser').value.trim();
+  let code=document.getElementById('fCode').value.trim().toUpperCase();
+  let email=document.getElementById('fEmail').value.trim();
+  if(!u||!code||!email) return document.getElementById('forgotMsg').innerHTML='<span class="red">Fill Username + Group Code + Email</span>';
+  document.getElementById('forgotMsg').innerHTML='⏳ Checking & sending code...';
+  try{
+    let gs=await db.collection('groups').where('code','==',code).get();
+    if(gs.empty) return document.getElementById('forgotMsg').innerHTML='<span class="red">Wrong Group Code</span>';
+    let g={id:gs.docs[0].id,...gs.docs[0].data()};
+    let us=await db.collection('users').where('groupId','==',g.id).where('name','==',u).get();
+    if(us.empty) return document.getElementById('forgotMsg').innerHTML='<span class="red">Username not found in this group. Ask Owner to check spelling.</span>';
+    let userDoc=us.docs[0];
+    try{ await db.collection('users').doc(userDoc.id).update({email:email}); }catch(e){}
+    let resetCode=Math.floor(100000+Math.random()*900000).toString();
+    let olds=await db.collection('passwordResets').where('userId','==',userDoc.id).get();
+    for(let d of olds.docs){ await db.collection('passwordResets').doc(d.id).delete(); }
+    await db.collection('passwordResets').add({userId:userDoc.id,groupId:g.id,groupCode:code,username:u,email:email,code:resetCode,used:false,expiresAt:Date.now()+15*60*1000,createdAt:new Date().toISOString()});
+    let sent=false;
+    try{
+      await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:email,group_name:g.group,group_code:code,owner_name:u,message:`Hello ${u}, Your Umoja Ni Nguvu password reset code for group "${g.group}" (${code}) is: ${resetCode}. It expires in 15 minutes. If you did not ask for this, ignore this email.`});
+      sent=true;
+    }catch(e){ console.log("Email failed",e); }
+    document.getElementById('resetStep2').style.display='block';
+    if(sent){
+      document.getElementById('forgotMsg').innerHTML='<span class="green">✅ Code sent to '+email+'! Check inbox / spam. Enter it below.</span>';
+    } else {
+      document.getElementById('forgotMsg').innerHTML='<span class="red">Email failed to send. Check your EmailJS Template uses {{message}} and {{to_email}}. For testing, your code is: <b>'+resetCode+'</b></span>';
+    }
+  }catch(e){ document.getElementById('forgotMsg').innerHTML='<span class="red">Error: '+e.message+'</span>'; }
+}
+async function doResetPassword(){
+  let u=document.getElementById('fUser').value.trim();
+  let code=document.getElementById('fCode').value.trim().toUpperCase();
+  let entered=document.getElementById('fResetCode').value.trim();
+  let newPass=document.getElementById('fNewPass').value.trim();
+  if(!entered||!newPass) return document.getElementById('forgotMsg').innerHTML='<span class="red">Enter code + new password</span>';
+  if(newPass.length<4) return document.getElementById('forgotMsg').innerHTML='<span class="red">New password must be 4+ characters</span>';
+  try{
+    let rs=await db.collection('passwordResets').where('username','==',u).where('groupCode','==',code).where('code','==',entered).where('used','==',false).get();
+    if(rs.empty) return document.getElementById('forgotMsg').innerHTML='<span class="red">Wrong / used code. Tap SEND again for new code.</span>';
+    let rDoc=rs.docs[0]; let r=rDoc.data();
+    if(Date.now()>r.expiresAt) return document.getElementById('forgotMsg').innerHTML='<span class="red">Code expired (15 mins). Tap SEND again.</span>';
+    await db.collection('users').doc(r.userId).update({pass:newPass});
+    await db.collection('passwordResets').doc(rDoc.id).update({used:true});
+    alert('✅ Password changed! Now login with your new password.');
+    document.getElementById('lu').value=u; document.getElementById('lgCode').value=code; document.getElementById('lp').value='';
+    hideForgot();
+  }catch(e){ document.getElementById('forgotMsg').innerHTML='<span class="red">Error: '+e.message+'</span>'; }
+}
+function logout(){
+  localStorage.removeItem('umoja_remember');
+  currentGroup=null;currentUser=null;role='';
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('superScreen').style.display='none';
+  document.getElementById('pendingScreen').style.display='none';
+  document.getElementById('authScreen').style.display='block';
+  document.getElementById('loginMsg').innerText='';
+  document.getElementById('lu').value='';document.getElementById('lp').value='';document.getElementById('lgCode').value='';
+  showAuth('login');
+  window.scrollTo(0,0);
+}
+async function sendCodeEmail(toEmail,groupName,code,ownerName){
+  let msg=`Hello ${ownerName}, Your Umoja Group "${groupName}" Code is: ${code}. Share this code with your members to join. Waiting for approval from Alain.`;
+  try{ await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:toEmail,group_name:groupName,group_code:code,owner_name:ownerName,message:msg}); return true;}catch(e){console.log("Email failed",e);}
+  return false;
+}
+async function doSignup(){
+  let email=document.getElementById('sEmail').value.trim(),phone=document.getElementById('sPhone').value.trim(),owner=document.getElementById('sOwnerName').value.trim(),group=document.getElementById('sGroup').value.trim(),user=document.getElementById('sUser').value.trim(),pass=document.getElementById('sPass').value.trim(),secN=document.getElementById('sSecName').value.trim(),secP=document.getElementById('sSecPhone').value.trim(),maxM=Number(document.getElementById('sMaxMembers').value),monthly=Number(document.getElementById('sMonthly').value)||200,logN=document.getElementById('sLogName').value.trim(),logP=document.getElementById('sLogPhone').value.trim();
+  if(!email||!phone||!owner||!group||!user||!pass||!secN||!secP||!maxM||!logN||!logP) return document.getElementById('signupMsg').innerHTML='<span class="red">Please fill ALL fields - all are required</span>';
+  let code=genCode();
+  let g={code,group,email,phone,ownerName:owner,secName:secN,secPhone:secP,maxMembers:maxM,monthly,logName:logN,logPhone:logP,status:"pending",createdAt:new Date().toISOString()};
+  try{
+    let docRef=await db.collection('groups').add(g);g.id=docRef.id;
+    await db.collection('users').add({groupId:g.id,groupCode:code,name:user,pass:pass,role:"owner",email:email,blocked:false});
+    await db.collection('settings').doc(g.id).set({group,monthly,maxMembers:maxM});
+  }catch(e){return document.getElementById('signupMsg').innerHTML='<span class="red">Error saving - check internet: '+e.message+'</span>';}
+  let sent=await sendCodeEmail(email,group,code,owner);
+  document.getElementById('signupResult').style.display='block';
+  document.getElementById('signupResult').innerHTML=`✅ Group Created!<br><b>Your Group Code: ${code}</b><br><b>Your Username: ${user}</b><br><b>Your Password: ${pass}</b><br>SAVE ALL 3 - you need all 3 to login!<br>Group: ${group}<br>${sent?'📧 Code sent to '+email:'⚠️ Email failed - SAVE this code now, check EmailJS Template'}<br><br>⏳ <b>Waiting for Alain to APPROVE you.</b> You cannot login until approved.<br><button onclick="shareWhatsApp('${code}','${group}')" style="background:#25D366">📲 Share Code on WhatsApp</button>`;
+  document.getElementById('signupMsg').innerHTML='';
+}
+function shareWhatsApp(code,group){let t=encodeURIComponent(`Hello! My Umoja Group "${group}" Code is: ${code}. Please approve me.`);window.open(`https://wa.me/27600000000?text=${t}`,'_blank');}
+async function loadGroups(){let s=await db.collection('groups').get();allGroups=s.docs.map(d=>({id:d.id,...d.data()}));renderSuper();}
+function renderSuper(){
+  let pending=allGroups.filter(g=>g.status==="pending");
+  document.getElementById('pendingGroups').innerHTML=pending.length?pending.map(g=>`<div class="row"><b>${g.group}</b> - Code: ${g.code}<br>Owner: ${g.ownerName} - ${g.phone} - ${g.email}<br>Secretary: ${g.secName} - ${g.secPhone}<br>Logistic: ${g.logName} - ${g.logPhone}<br>Max Members: ${g.maxMembers} - R${g.monthly}/month<br><div class="flex"><button class="small" onclick="approveGroup('${g.id}')">✅ APPROVE</button><button class="small red" onclick="rejectGroup('${g.id}')">❌ REJECT</button></div></div>`).join(''):'<p class="green">✅ No pending groups</p>';
+let approved=allGroups.filter(g=>g.status==="approved");
+document.getElementById('allGroups').innerHTML=approved.map(g=>`<div class="row"><b>${g.group}</b> - ${g.code} - ${g.ownerName} - ${g.email}<br><button class="small orange" onclick="blockGroup('${g.id}')">Block</button></div>`).join('')||'None yet';
+}
+async function approveGroup(id){await db.collection('groups').doc(id).update({status:"approved"});alert('Approved! Customer can now login.');loadGroups();}
+async function rejectGroup(id){if(!confirm('Reject & delete this group?'))return;await db.collection('groups').doc(id).delete();loadGroups();}
+async function blockGroup(id){await db.collection('groups').doc(id).update({status:"blocked"});alert('Group blocked');loadGroups();}
+async function doLogin(){
+let u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value.trim(),code=document.getElementById('lgCode').value.trim().toUpperCase();
+if(u==="Alain"&&p==="UmojaAdmin2026!"&&code==="SUPER"){document.getElementById('authScreen').style.display='none';document.getElementById('superScreen').style.display='block';loadGroups();return;}
+if(!u||!p||!code) return document.getElementById('loginMsg').innerText='Enter username, password + Group Code';
+let gs=await db.collection('groups').where('code','==',code).get();
+if(gs.empty) return document.getElementById('loginMsg').innerText='Wrong Group Code - Check UMO- not OMU-';
+let g={id:gs.docs[0].id,...gs.docs[0].data()};
+if(g.status==="pending"){document.getElementById('authScreen').style.display='none';document.getElementById('pendingScreen').style.display='block';document.getElementById('pendingText').innerHTML=`Group <b>${g.group}</b> (Code ${g.code}) is still <b>PENDING</b>.<br>Alain must approve you first.`;return;}
+if(g.status==="blocked") return document.getElementById('loginMsg').innerText='⛔ This group is BLOCKED by Alain. Contact admin.';
+let us=await db.collection('users').where('groupId','==',g.id).where('name','==',u).where('pass','==',p).get();
+if(us.empty) return document.getElementById('loginMsg').innerText='Wrong username or password for this group';
+let user={id:us.docs[0].id,...us.docs[0].data()};
+if(user.blocked) return document.getElementById('loginMsg').innerText='⛔ Account BLOCKED';
+if(document.getElementById('remember').checked) localStorage.setItem('umoja_remember',JSON.stringify({name:u,pass:p,code})); else localStorage.removeItem('umoja_remember');
+enterApp(g,user);
+}
+async function doJoin(){
+let code=document.getElementById('jCode').value.trim().toUpperCase(),u=document.getElementById('jUser').value.trim(),p=document.getElementById('jPass').value.trim();
+document.getElementById('lu').value=u;document.getElementById('lp').value=p;document.getElementById('lgCode').value=code;showAuth('login');doLogin();
+  }
+  function enterApp(g,user){
+currentGroup=g;currentUser=user;role=user.role;
+document.getElementById('authScreen').style.display='none';document.getElementById('pendingScreen').style.display='none';document.getElementById('mainApp').style.display='block';
+document.getElementById('groupName').innerText=g.group;document.getElementById('whoIs').innerText=user.name;document.getElementById('roleBadge').innerText=role.toUpperCase();document.getElementById('showCode').innerText=g.code;
+document.getElementById('monthlyLabel').innerText='R'+g.monthly+' / Month / Member';
+document.getElementById('editArea').style.display=(role==='member')?'none':'block';
+let isOwner=(role==='owner');let isSec=(role==='secretary');
+document.getElementById('groupSettingsCard').style.display=(isOwner||isSec)?'block':'none';
+document.getElementById('changeLoginCard').style.display=isOwner?'block':'none';
+document.getElementById('manageUsersCard').style.display=isOwner?'block':'none';
+document.getElementById('sGroup2').value=g.group;document.getElementById('sMonthly2').value=g.monthly;document.getElementById('sMax2').value=g.maxMembers||'';
+document.getElementById('newMyName').value=user.name;
+document.getElementById('myRegDetails').innerHTML=`<b>Group:</b> ${g.group}<br><b>Owner:</b> ${g.ownerName} - ${g.phone} - ${g.email}<br><b>Secretary:</b> ${g.secName} - ${g.secPhone}<br><b>Logistic Rep:</b> ${g.logName} - ${g.logPhone}<br><b>Max Members:</b> ${g.maxMembers}<br><b>Code:</b> ${g.code}`;
+startListeners();
+}
+function startListeners(){
+db.collection('members').where('groupId','==',currentGroup.id).onSnapshot(s=>{members=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+db.collection('contribs').where('groupId','==',currentGroup.id).onSnapshot(s=>{contribs=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+db.collection('helps').where('groupId','==',currentGroup.id).onSnapshot(s=>{helps=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+db.collection('users').where('groupId','==',currentGroup.id).onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));renderUsers();});
+}
+function showPage(p){document.getElementById('homePage').style.display=p==='home'?'block':'none';document.getElementById('settingsPage').style.display=p==='settings'?'block':'none';if(p==='settings')renderUsers();}
+window.onload=async()=>{
+let saved=localStorage.getItem('umoja_remember');
+if(saved){let u=JSON.parse(saved);document.getElementById('lu').value=u.name;document.getElementById('lp').value=u.pass;document.getElementById('lgCode').value=u.code;}
+};
+async function saveSettings(){
+if(role==='member') return alert('Members cannot edit Group Settings');
+let ng=document.getElementById('sGroup2').value||currentGroup.group,nm=Number(document.getElementById('sMonthly2').value)||currentGroup.monthly;
+currentGroup.group=ng;currentGroup.monthly=nm;
+try{await db.collection('groups').doc(currentGroup.id).update({group:ng,monthly:nm});await db.collection('settings').doc(currentGroup.id).set({group:ng,monthly:nm,maxMembers:currentGroup.maxMembers});}catch(e){}
+document.getElementById('groupName').innerText=ng;document.getElementById('monthlyLabel').innerText='R'+nm+' / Month / Member';
+document.getElementById('saveSettingsMsg').innerHTML='<span class="green">✅ Saved by '+role+'!</span>';
+alert('Saved!');render();
+}
+async function changeMyLogin(){
+if(role!=='owner') return alert('Only Owner can change logins. Ask your Owner.');
+if(!currentUser) return alert('Login first');
+let nn=document.getElementById('newMyName').value.trim();
+let np=document.getElementById('newMyPass').value.trim();
+if(!nn && !np) return alert('Type new username or new password first');
+if(nn && users.find(x=>x.name===nn && x.id!==currentUser.id)) return alert('That username is already used in this group. Choose another.');
+let update={}; if(nn) update.name=nn; if(np) update.pass=np;
+await db.collection('users').doc(currentUser.id).update(update);
+if(nn) currentUser.name=nn;
+document.getElementById('changeLoginMsg').innerHTML='<span class="green">✅ Changed! You will be logged out. Login with: '+(nn||currentUser.name)+' / '+(np||'your old password')+'</span>';
+setTimeout(()=>{alert('Login changed! Please login again with new details');logout();},800);
+}
+async function editUserLogin(i){
+if(role!=='owner') return alert('Only Owner can change logins');
+let u=users[i];
+let nn=prompt('New Username for '+u.name+' (leave same to keep)',u.name);
+if(nn===null) return;
+let np=prompt('New Password for '+(nn||u.name)+' (leave empty to keep old password)','');
+if(np===null) return;
+if(nn && nn!==u.name && users.find(x=>x.name===nn)) return alert('That username already exists in this group');
+let update={}; if(nn) update.name=nn; if(np) update.pass=np;
+if(Object.keys(update).length===0) return;
+await db.collection('users').doc(u.id).update(update);
+alert('Login updated for '+(nn||u.name)+'. Tell them their new login.');
+}
+async function addUser(){if(role!=='owner')return alert('Only Owner can add users');let n=document.getElementById('uName').value.trim(),p=document.getElementById('uPass').value.trim(),em=document.getElementById('uEmail')?document.getElementById('uEmail').value.trim():'',r=document.getElementById('uRole').value;if(!n||!p)return alert('Enter username + password');if(users.find(x=>x.name===n))return alert('Username exists');await db.collection('users').add({groupId:currentGroup.id,groupCode:currentGroup.code,name:n,pass:p,role:r,email:em||'',blocked:false});document.getElementById('uName').value='';document.getElementById('uPass').value='';if(document.getElementById('uEmail'))document.getElementById('uEmail').value='';alert(n+' added');}
+async function toggleBlock(i){if(role!=='owner')return;users[i].blocked=!users[i].blocked;await db.collection('users').doc(users[i].id).update({blocked:users[i].blocked});}
+async function deleteUser(i){if(role!=='owner')return;if(users[i].name===currentUser.name)return alert('Cannot delete yourself');if(!confirm('Delete '+users[i].name+'?'))return;await db.collection('users').doc(users[i].id).delete();}
+function renderUsers(){if(role!=='owner'){document.getElementById('userList').innerHTML='';return;}let h='';users.forEach((u,i)=>{h+=`<div class="row"><b>${u.name}</b> - ${u.role} ${u.email?' - '+u.email:''} ${u.blocked?'<span class="red">⛔ BLOCKED</span>':'<span class="green">✅ Active</span>'}<br><div class="flex"><button class="small blue" onclick="editUserLogin(${i})">🔑 Edit Login</button><button class="small orange" onclick="toggleBlock(${i})">${u.blocked?'Unblock':'Block'}</button><button class="small red" onclick="deleteUser(${i})">Delete</button></div></div>`;});document.getElementById('userList').innerHTML=h||'No users';}
+  async function addMember(){
+if(role==='member')return alert('View only');
+if(members.length >= (currentGroup.maxMembers||999)){return alert(`⛔ LIMIT REACHED: Your group registered for ${currentGroup.maxMembers} members only.\nYou have ${members.length} already.\nContact your Admin (Alain) to increase members / upgrade.`);}
+let n=document.getElementById('mName').value;if(!n)return alert('Enter name');
+await db.collection('members').add({groupId:currentGroup.id,name:n,phone:document.getElementById('mPhone').value,address:document.getElementById('mAddress').value,join:document.getElementById('mJoin').value});
+document.getElementById('mName').value='';alert(n+' added');
+}
+async function deleteMember(id,name){if(role==='member')return;if(!confirm('Delete '+name+'?'))return;await db.collection('members').doc(id).delete();}
+async function editMember(id,name){if(role==='member')return;let nn=prompt('Edit name',name);if(!nn)return;await db.collection('members').doc(id).update({name:nn});}
+async function addContrib(){if(role==='member')return;let id=document.getElementById('cMember').value;let m=members.find(x=>x.id==id);let amt=Number(document.getElementById('cAmount').value);let mon=document.getElementById('cMonth').value;if(!m||!amt)return alert('Choose member + amount');await db.collection('contribs').add({groupId:currentGroup.id,name:m.name,month:mon,amount:amt});document.getElementById('cMsg').innerText=amt<currentGroup.monthly?m.name+' still owes R'+(currentGroup.monthly-amt)+' for '+mon:m.name+' paid fully';}
+async function editContrib(id,oldAmt){if(role==='member')return;let na=prompt('Correct amount - old was R'+oldAmt,oldAmt);if(na===null)return;await db.collection('contribs').doc(id).update({amount:Number(na)});}
+async function deleteContrib(id){if(role==='member')return;if(!confirm('Delete this payment?'))return;await db.collection('contribs').doc(id).delete();}
+async function addHelp(){if(role==='member')return;let id=document.getElementById('hMember').value;let m=members.find(x=>x.id==id);let amt=Number(document.getElementById('hAmount').value);if(!m||!amt)return alert('Choose member + amount');await db.collection('helps').add({groupId:currentGroup.id,name:m.name,amount:amt,date:document.getElementById('hDate').value,reason:document.getElementById('hReason').value});alert('Recorded');}
+async function deleteHelp(id){if(role==='member')return;if(!confirm('Delete this help record?'))return;await db.collection('helps').doc(id).delete();}
+function downloadCSV(type){
+if(!currentGroup) return alert('Login first');
+let csv="",filename="";
+let totalC=contribs.reduce((a,b)=>a+b.amount,0), totalH=helps.reduce((a,b)=>a+b.amount,0);
+if(type==='members'){csv="Group,Member Name,Phone,Address,Join Date\n"+members.map(m=>`"${currentGroup.group}","${m.name}","${m.phone||''}","${m.address||''}","${m.join||''}"`).join("\n");filename=`${currentGroup.group}-Members.csv`;}
+if(type==='contribs'){csv="Group,Member,Month,Amount\n"+contribs.map(c=>`"${currentGroup.group}","${c.name}","${c.month}",${c.amount}`).join("\n");filename=`${currentGroup.group}-Contributions.csv`;}
+if(type==='helps'){csv="Group,Helped Member,Amount,Date,Reason\n"+helps.map(h=>`"${currentGroup.group}","${h.name}",${h.amount},"${h.date||''}","${h.reason||''}"`).join("\n");filename=`${currentGroup.group}-Help.csv`;}
+if(type==='full'){
+csv=`UMOJA NI NGUVU - GROUP PROOF REPORT\nGroup,${currentGroup.group}\nCode,${currentGroup.code}\nOwner,${currentGroup.ownerName}\nSecretary,${currentGroup.secName}\nTotal Members,${members.length} / ${currentGroup.maxMembers}\nTotal Collected,R${totalC}\nTotal Help Given,R${totalH}\nBalance Left,R${totalC-totalH}\n\nMEMBERS\nName,Phone\n`+members.map(m=>`"${m.name}","${m.phone||''}"`).join("\n")+`\n\nCONTRIBUTIONS\nMember,Month,Amount\n`+contribs.map(c=>`"${c.name}","${c.month}",${c.amount}`).join("\n")+`\n\nHELP GIVEN\nMember,Amount,Date,Reason\n`+helps.map(h=>`"${h.name}",${h.amount},"${h.date||''}","${h.reason||''}"`).join("\n");
+filename=`${currentGroup.group}-FULL-REPORT.csv`;
+}
+let blob=new Blob([csv],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();alert('Downloaded '+filename+' - You can share it on WhatsApp / Print it');
+}
+function render(){
+if(!currentGroup)return;
+let totalC=contribs.reduce((a,b)=>a+b.amount,0);let totalH=helps.reduce((a,b)=>a+b.amount,0);
+document.getElementById('summary').innerHTML=`Members: ${members.length} / ${currentGroup.maxMembers} | Collected: R${totalC} | Help: R${totalH} | Left: R${totalC-totalH}`;
+document.getElementById('memberCountLabel').innerText=`${members.length} / ${currentGroup.maxMembers}`;
+document.getElementById('limitInfo').innerHTML=`You registered for <b>${currentGroup.maxMembers} members</b>. You have <b>${members.length}</b>. ${members.length>=currentGroup.maxMembers?'<span class="red">LIMIT REACHED - Contact Admin to add more</span>':''}`;
+let opts=members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');document.getElementById('cMember').innerHTML=opts;document.getElementById('hMember').innerHTML=opts;
+let canEdit=role!=='member';
+document.getElementById('memberList').innerHTML=members.map(m=>`<div class="row"><b>${m.name}</b> - ${m.phone||''}<br>${canEdit?`<button class="small" onclick="editMember('${m.id}','${m.name}')">Edit</button><button class="small red" onclick="deleteMember('${m.id}','${m.name}')">Delete</button>`:''}</div>`).join('')||'No members yet';
+document.getElementById('cList').innerHTML=contribs.map(c=>`<tr><td>${c.name}</td><td>${c.month}</td><td>R${c.amount}</td><td>${canEdit?`<button class="small" onclick="editContrib('${c.id}',${c.amount})">Edit</button><button class="small red" onclick="deleteContrib('${c.id}')">Del</button>`:''}</td></tr>`).join('');
+document.getElementById('hList').innerHTML=helps.map(h=>`<tr><td>${h.name}</td><td>R${h.amount}</td><td>${h.date} - ${h.reason}</td><td>${canEdit?`<button class="small red" onclick="deleteHelp('${h.id}')">Del</button>`:''}</td></tr>`).join('');
+let month=document.getElementById('checkMonth')?document.getElementById('checkMonth').value:'Dec 2026';let html='';members.forEach(m=>{let paid=contribs.filter(c=>c.name===m.name&&c.month===month).reduce((a,b)=>a+b.amount,0);if(paid<currentGroup.monthly)html+=`<div>${m.name} - Paid R${paid} - <span class="red">Owes R${currentGroup.monthly-paid}</span></div>`;});document.getElementById('owes').innerHTML=html||`<span class="green">✅ Everyone paid for ${month}!</span>`;
+}
+window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBar').style.display='block';});
+async function installApp(){if(deferredPrompt){deferredPrompt.prompt();let r=await deferredPrompt.userChoice;if(r.outcome==='accepted')document.getElementById('installBar').style.display='none';deferredPrompt=null;}else{alert('On Chrome: Tap 3 dots ⋮ > Add to Home Screen / Install App');}}
+</script>
+</body>
+</html>
