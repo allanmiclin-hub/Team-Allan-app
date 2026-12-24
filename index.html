@@ -180,7 +180,7 @@ async function sendResetCode(){
     await db.collection('passwordResets').add({userId:userDoc.id,groupId:g.id,groupCode:code,username:u,email:email,code:resetCode,used:false,expiresAt:Date.now()+15*60*1000,createdAt:new Date().toISOString()});
     let sent=false;
     try{
-      await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:email,group_name:g.group,group_code:code,owner_name:u,message:`Hello ${u}, Your Umoja Ni Nguvu password reset code for group "${g.group}" (${code}) is: ${resetCode}. It expires in 15 minutes. If you did not ask for this, ignore this email.`});
+      await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:email,to_name:u,from_name:"Team Allan",reply_to:"allanmiclin@gmail.com",group_name:g.group,group_code:code,owner_name:u,message:`Hello ${u}, Your Umoja Ni Nguvu password reset code for group "${g.group}" (${code}) is: ${resetCode}. It expires in 15 minutes. If you did not ask for this, ignore this email.`});
       sent=true;
     }catch(e){ console.log("Email failed",e); }
     document.getElementById('resetStep2').style.display='block';
