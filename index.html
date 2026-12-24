@@ -2,12 +2,12 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Umoja ni Nguvu - For All Groups</title>
+<title>TA Group App- For All Groups</title>
 <meta name="theme-color" content="#0a6b2e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>
-const myManifest={"name":"Umoja ni Nguvu","short_name":"Umoja","start_url":"./index.html","display":"standalone","background_color":"#0a6b2e","theme_color":"#0a6b2e","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3135/3135715.png","sizes":"512x512","type":"image/png"}]};
+const myManifest={"name":"TA Group App","short_name":"Umoja","start_url":"./index.html","display":"standalone","background_color":"#0a6b2e","theme_color":"#0a6b2e","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3135/3135715.png","sizes":"512x512","type":"image/png"}]};
 const b=new Blob([JSON.stringify(myManifest)],{type:'application/json'});const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(b);document.head.appendChild(l);
 </script>
 <style>
@@ -36,8 +36,11 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 <div id="installBar">📲 Install Umoja App like WhatsApp<br><button onclick="installApp()">⬇️ INSTALL APP NOW</button></div>
 
 <div id="authScreen">
-<h1>🇿🇦 UMOJA NI NGUVU</h1>
-<p style="text-align:center">One App - For All Stokvel Groups</p>
+<div style="text-align:center; margin-bottom:10px;">
+  <div style="font-size:70px;">🤝🌅</div>
+  <div style="font-size:22px; font-weight:bold; color:#0a6b2e;">UMOJA</div>
+  <div style="font-size:13px; color:#b8860b; font-weight:bold;">TOGETHER WE RISE • 100+ GROUPS, ONE PLATFORM</div>
+</div>
 <div style="display:flex;gap:6px"><button class="tabBtn active" id="tabLogin" onclick="showAuth('login')">🔐 LOGIN</button><button class="tabBtn" id="tabSignup" onclick="showAuth('signup')">➕ CREATE GROUP</button><button class="tabBtn" id="tabJoin" onclick="showAuth('join')">👥 JOIN GROUP</button></div>
 <div id="loginBox" class="card">
 <p style="text-align:center">Login To Your Group - Need 3 Things: Username + Password + Group Code</p>
