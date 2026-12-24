@@ -27,6 +27,10 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 #installBar{display:none;background:#0a6b2e;color:#fff;padding:12px;border-radius:10px;text-align:center;margin-bottom:12px}
 #installBar button{background:#fff;color:#0a6b2e;margin-top:6px}
 .tabBtn{flex:1} .tabBtn.active{background:#333}
+.receiptBox{background:#fff;border:2px dashed #0a6b2e;padding:12px;border-radius:10px;text-align:center}
+.proofImg{max-width:100%;border-radius:8px;margin-top:6px}
+.pendingBadge{background:#ff9800;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -124,12 +128,13 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 <div class="card"><div class="box" id="summary">Loading...</div></div>
 <div id="editArea">
 <div class="card"><h3>1. Add Member</h3><p id="limitInfo" style="font-size:12px;color:#666"></p><input id="mName" placeholder="Full Name"><input id="mPhone" placeholder="Phone"><input id="mAddress" placeholder="Address"><input id="mJoin" placeholder="Join Date e.g. Jan 2026"><button onclick="addMember()">➕ ADD MEMBER</button></div>
-<div class="card"><h3>2. Record Contribution</h3><select id="cMember"></select><input id="cMonth" value="Dec 2026"><input id="cAmount" type="number" placeholder="Amount"><button onclick="addContrib()">💰 RECORD CONTRIBUTION</button><p id="cMsg"></p></div>
+<div class="card"><h3>2. Record Contribution</h3><select id="cMember"></select><input id="cMonth" value="Dec 2026"><input id="cAmount" type="number" placeholder="Amount"><label style="font-size:13px">📸 Payment Proof Photo (optional - EFT / Capitec screenshot)</label><input id="cProof" type="file" accept="image/*"><button onclick="addContrib()">💰 RECORD CONTRIBUTION</button><p id="cMsg"></p><div id="receiptArea"></div></div>
 <div class="card"><h3>3. Record Help Given</h3><select id="hMember"></select><input id="hAmount" type="number" placeholder="Amount helped"><input id="hDate" placeholder="Date"><input id="hReason" placeholder="Reason"><button onclick="addHelp()">❤️ RECORD HELP</button></div>
 </div>
 <div class="card"><h3>Members</h3><div id="memberList"></div></div>
-<div class="card"><h3>4. Report</h3><label>Check Month:</label><input id="checkMonth" value="Dec 2026" oninput="render()"><h4>Contributions</h4><table><thead><tr><th>Member</th><th>Month</th><th>Amount</th><th>Action</th></tr></thead><tbody id="cList"></tbody></table><h4>Help Given</h4><table><thead><tr><th>Helped</th><th>Amount</th><th>Info</th><th>Action</th></tr></thead><tbody id="hList"></tbody></table><h4>❌ Who Did NOT Pay Yet?</h4><div id="owes"></div></div>
-<div class="card"><h3>📥 Download Proof - For Owner, Secretary & Members</h3><p style="font-size:13px">Download your group progress as Excel / CSV to show proof, share on WhatsApp, or print.</p><button class="purple" onclick="downloadCSV('members')">📥 DOWNLOAD MEMBERS LIST</button><button class="purple" onclick="downloadCSV('contribs')">📥 DOWNLOAD CONTRIBUTIONS</button><button class="purple" onclick="downloadCSV('helps')">📥 DOWNLOAD HELP GIVEN</button><button style="background:#333" onclick="downloadCSV('full')">📥 DOWNLOAD FULL REPORT (All In One)</button></div>
+<div class="card"><h3>4. Report</h3><label>Check Month:</label><input id="checkMonth" value="Dec 2026" oninput="render()"><h4>Contributions</h4><table><thead><tr><th>Member</th><th>Month</th><th>Amount</th><th>Action</th></tr></thead><tbody id="cList"></tbody></table><h4>⏳ Pending Approvals - Proof Needs Check</h4><div id="pendingList"></div><h4>Help Given</h4><table><thead><tr><th>Helped</th><th>Amount</th><th>Info</th><th>Action</th></tr></thead><tbody id="hList"></tbody></table><h4>❌ Who Did NOT Pay Yet?</h4><div id="owes"></div><button style="background:#25D366" onclick="sendWhatsAppReminders()">📲 WHATSAPP REMIND ALL WHO OWE</button><p style="font-size:12px;color:#666;text-align:center">Opens WhatsApp for each person who owes - tap Send for each one.</p></div>
+<div class="card"><h3>📥 Download Proof - For Owner, Secretary & Members</h3><p style="font-size:13px">Download your group progress as Excel / CSV to show proof, share on WhatsApp, or print.</p><button class="purple" onclick="downloadCSV('members')">📥 DOWNLOAD MEMBERS LIST</button><button class="purple" onclick="downloadCSV('contribs')">📥 DOWNLOAD CONTRIBUTIONS</button><button class="purple" onclick="downloadCSV('helps')">📥 DOWNLOAD HELP GIVEN</button><button style="background:#333" onclick="downloadCSV('full')">📥 DOWNLOAD FULL REPORT (All In One)</button><button style="background:#c62828" onclick="downloadPDF()">📄 DOWNLOAD PDF REPORT - Official</button></div>
+<div class="card"><h3>📋 Activity Log - Who Did What?</h3><p style="font-size:12px;color:#666">No one can steal and blame others. Every change is recorded.</p><div id="logList" style="font-size:13px"></div></div>
 </div>
 <div id="settingsPage" style="display:none">
 <div class="card" id="groupSettingsCard"><h3>⚙️ Group Settings - Owner & Secretary Can Edit</h3><p style="font-size:12px">Secretary can fix mistakes here (Group Name / Monthly). Max Members can ONLY be changed by Alain.</p><label>Group Name</label><input id="sGroup2"><label>Monthly Amount (R)</label><input id="sMonthly2" type="number"><label>Max Members (Contact Alain to increase)</label><input id="sMax2" type="number" disabled><button onclick="saveSettings()">💾 SAVE GROUP SETTINGS</button><p id="saveSettingsMsg"></p></div>
@@ -140,18 +145,19 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 <button class="red" onclick="logout()">🚪 LOGOUT - Go To Login Page</button>
 </div>
 </div>
+<div id="printArea" style="display:none"></div>
 
 <script>
 const firebaseConfig={apiKey:"AIzaSyCwY2c1eaSal-dgkIee1Xc474Y0r8Be6hM",authDomain:"umoja-ni-nguvu-899db.firebaseapp.com",projectId:"umoja-ni-nguvu-899db",storageBucket:"umoja-ni-nguvu-899db.firebasestorage.app",messagingSenderId:"588138351826",appId:"1:588138351826:web:a3f31eb0cfe3a287f6b10b"};
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
-// === EMAILJS - REAL KEYS INSERTED ===
 const EMAILJS_PUBLIC="IUR6U8ojiRUecAqhhH", EMAILJS_SERVICE="service_rjq7da5", EMAILJS_TEMPLATE="template_4i7kx48";
 try{ emailjs.init(EMAILJS_PUBLIC);}catch(e){}
-let members=[],contribs=[],helps=[],users=[],currentGroup=null,currentUser=null,role='',deferredPrompt=null,allGroups=[];
+let members=[],contribs=[],helps=[],users=[],logs=[],currentGroup=null,currentUser=null,role='',deferredPrompt=null,allGroups=[];
 function genCode(){return "UMO-"+Math.floor(1000+Math.random()*9000);}
 function showAuth(which){['login','signup','join'].forEach(w=>{document.getElementById(w+'Box').style.display=w===which?'block':'none';document.getElementById('tab'+w.charAt(0).toUpperCase()+w.slice(1)).classList.toggle('active',w===which);});document.getElementById('forgotBox').style.display='none';}
 function togglePass(id){let p=document.getElementById(id);p.type=p.type==='password'?'text':'password';}
-// === FORGOT PASSWORD - Secretary / Member / Owner - Email Code ===
+// === V8: ACTIVITY LOG ===
+async function logActivity(action){ if(!currentGroup||!currentUser) return; try{ await db.collection('logs').add({groupId:currentGroup.id,action:action,by:currentUser.name,role:role,time:new Date().toLocaleString()}); }catch(e){} }
 function showForgot(){
   document.getElementById('loginBox').style.display='none';
   document.getElementById('signupBox').style.display='none';
@@ -296,6 +302,7 @@ db.collection('members').where('groupId','==',currentGroup.id).onSnapshot(s=>{me
 db.collection('contribs').where('groupId','==',currentGroup.id).onSnapshot(s=>{contribs=s.docs.map(d=>({id:d.id,...d.data()}));render();});
 db.collection('helps').where('groupId','==',currentGroup.id).onSnapshot(s=>{helps=s.docs.map(d=>({id:d.id,...d.data()}));render();});
 db.collection('users').where('groupId','==',currentGroup.id).onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));renderUsers();});
+db.collection('logs').where('groupId','==',currentGroup.id).orderBy('time','desc').limit(30).onSnapshot(s=>{logs=s.docs.map(d=>({id:d.id,...d.data()}));renderLogs();},()=>{});
 }
 function showPage(p){document.getElementById('homePage').style.display=p==='home'?'block':'none';document.getElementById('settingsPage').style.display=p==='settings'?'block':'none';if(p==='settings')renderUsers();}
 window.onload=async()=>{
@@ -309,6 +316,7 @@ currentGroup.group=ng;currentGroup.monthly=nm;
 try{await db.collection('groups').doc(currentGroup.id).update({group:ng,monthly:nm});await db.collection('settings').doc(currentGroup.id).set({group:ng,monthly:nm,maxMembers:currentGroup.maxMembers});}catch(e){}
 document.getElementById('groupName').innerText=ng;document.getElementById('monthlyLabel').innerText='R'+nm+' / Month / Member';
 document.getElementById('saveSettingsMsg').innerHTML='<span class="green">✅ Saved by '+role+'!</span>';
+await logActivity('Changed settings to '+ng+' / R'+nm);
 alert('Saved!');render();
 }
 async function changeMyLogin(){
@@ -337,49 +345,88 @@ if(Object.keys(update).length===0) return;
 await db.collection('users').doc(u.id).update(update);
 alert('Login updated for '+(nn||u.name)+'. Tell them their new login.');
 }
-async function addUser(){if(role!=='owner')return alert('Only Owner can add users');let n=document.getElementById('uName').value.trim(),p=document.getElementById('uPass').value.trim(),em=document.getElementById('uEmail')?document.getElementById('uEmail').value.trim():'',r=document.getElementById('uRole').value;if(!n||!p)return alert('Enter username + password');if(users.find(x=>x.name===n))return alert('Username exists');await db.collection('users').add({groupId:currentGroup.id,groupCode:currentGroup.code,name:n,pass:p,role:r,email:em||'',blocked:false});document.getElementById('uName').value='';document.getElementById('uPass').value='';if(document.getElementById('uEmail'))document.getElementById('uEmail').value='';alert(n+' added');}
-async function toggleBlock(i){if(role!=='owner')return;users[i].blocked=!users[i].blocked;await db.collection('users').doc(users[i].id).update({blocked:users[i].blocked});}
-async function deleteUser(i){if(role!=='owner')return;if(users[i].name===currentUser.name)return alert('Cannot delete yourself');if(!confirm('Delete '+users[i].name+'?'))return;await db.collection('users').doc(users[i].id).delete();}
+async function addUser(){if(role!=='owner')return alert('Only Owner can add users');let n=document.getElementById('uName').value.trim(),p=document.getElementById('uPass').value.trim(),em=document.getElementById('uEmail')?document.getElementById('uEmail').value.trim():'',r=document.getElementById('uRole').value;if(!n||!p)return alert('Enter username + password');if(users.find(x=>x.name===n))return alert('Username exists');await db.collection('users').add({groupId:currentGroup.id,groupCode:currentGroup.code,name:n,pass:p,role:r,email:em||'',blocked:false});document.getElementById('uName').value='';document.getElementById('uPass').value='';if(document.getElementById('uEmail'))document.getElementById('uEmail').value='';await logActivity('Added user '+n+' as '+r);alert(n+' added');}
+async function toggleBlock(i){if(role!=='owner')return;users[i].blocked=!users[i].blocked;await db.collection('users').doc(users[i].id).update({blocked:users[i].blocked});await logActivity((users[i].blocked?'Blocked ':'Unblocked ')+users[i].name);}
+async function deleteUser(i){if(role!=='owner')return;if(users[i].name===currentUser.name)return alert('Cannot delete yourself');if(!confirm('Delete '+users[i].name+'?'))return;let n=users[i].name;await db.collection('users').doc(users[i].id).delete();await logActivity('Deleted user '+n);}
 function renderUsers(){if(role!=='owner'){document.getElementById('userList').innerHTML='';return;}let h='';users.forEach((u,i)=>{h+=`<div class="row"><b>${u.name}</b> - ${u.role} ${u.email?' - '+u.email:''} ${u.blocked?'<span class="red">⛔ BLOCKED</span>':'<span class="green">✅ Active</span>'}<br><div class="flex"><button class="small blue" onclick="editUserLogin(${i})">🔑 Edit Login</button><button class="small orange" onclick="toggleBlock(${i})">${u.blocked?'Unblock':'Block'}</button><button class="small red" onclick="deleteUser(${i})">Delete</button></div></div>`;});document.getElementById('userList').innerHTML=h||'No users';}
   async function addMember(){
 if(role==='member')return alert('View only');
 if(members.length >= (currentGroup.maxMembers||999)){return alert(`⛔ LIMIT REACHED: Your group registered for ${currentGroup.maxMembers} members only.\nYou have ${members.length} already.\nContact your Admin (Alain) to increase members / upgrade.`);}
 let n=document.getElementById('mName').value;if(!n)return alert('Enter name');
 await db.collection('members').add({groupId:currentGroup.id,name:n,phone:document.getElementById('mPhone').value,address:document.getElementById('mAddress').value,join:document.getElementById('mJoin').value});
-document.getElementById('mName').value='';alert(n+' added');
+document.getElementById('mName').value='';await logActivity('Added member '+n);alert(n+' added');
 }
-async function deleteMember(id,name){if(role==='member')return;if(!confirm('Delete '+name+'?'))return;await db.collection('members').doc(id).delete();}
-async function editMember(id,name){if(role==='member')return;let nn=prompt('Edit name',name);if(!nn)return;await db.collection('members').doc(id).update({name:nn});}
-async function addContrib(){if(role==='member')return;let id=document.getElementById('cMember').value;let m=members.find(x=>x.id==id);let amt=Number(document.getElementById('cAmount').value);let mon=document.getElementById('cMonth').value;if(!m||!amt)return alert('Choose member + amount');await db.collection('contribs').add({groupId:currentGroup.id,name:m.name,month:mon,amount:amt});document.getElementById('cMsg').innerText=amt<currentGroup.monthly?m.name+' still owes R'+(currentGroup.monthly-amt)+' for '+mon:m.name+' paid fully';}
-async function editContrib(id,oldAmt){if(role==='member')return;let na=prompt('Correct amount - old was R'+oldAmt,oldAmt);if(na===null)return;await db.collection('contribs').doc(id).update({amount:Number(na)});}
-async function deleteContrib(id){if(role==='member')return;if(!confirm('Delete this payment?'))return;await db.collection('contribs').doc(id).delete();}
-async function addHelp(){if(role==='member')return;let id=document.getElementById('hMember').value;let m=members.find(x=>x.id==id);let amt=Number(document.getElementById('hAmount').value);if(!m||!amt)return alert('Choose member + amount');await db.collection('helps').add({groupId:currentGroup.id,name:m.name,amount:amt,date:document.getElementById('hDate').value,reason:document.getElementById('hReason').value});alert('Recorded');}
-async function deleteHelp(id){if(role==='member')return;if(!confirm('Delete this help record?'))return;await db.collection('helps').doc(id).delete();}
+async function deleteMember(id,name){if(role==='member')return;if(!confirm('Delete '+name+'?'))return;await db.collection('members').doc(id).delete();await logActivity('Deleted member '+name);}
+async function editMember(id,name){if(role==='member')return;let nn=prompt('Edit name',name);if(!nn)return;await db.collection('members').doc(id).update({name:nn});await logActivity('Edited member '+name+' to '+nn);}
+// === V8: CONTRIB + PROOF + RECEIPT ===
+function readProofFile(){return new Promise((res)=>{let f=document.getElementById('cProof');if(!f||!f.files||!f.files[0]) return res('');let r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f.files[0]);});}
+async function addContrib(){
+if(role==='member')return;
+let id=document.getElementById('cMember').value;let m=members.find(x=>x.id==id);let amt=Number(document.getElementById('cAmount').value);let mon=document.getElementById('cMonth').value;
+if(!m||!amt)return alert('Choose member + amount');
+let proof=await readProofFile();
+let status=proof?'pending':'approved';
+let data={groupId:currentGroup.id,name:m.name,month:mon,amount:amt,proof:proof,status:status,createdBy:currentUser.name,createdAt:new Date().toLocaleString()};
+await db.collection('contribs').add(data);
+await logActivity('Recorded R'+amt+' for '+m.name+' ('+mon+') '+(proof?' - PENDING PROOF':''));
+showReceipt(m.name,mon,amt,status,proof);
+document.getElementById('cMsg').innerText=amt<currentGroup.monthly?m.name+' still owes R'+(currentGroup.monthly-amt)+' for '+mon:m.name+' paid fully'+(proof?' - Waiting for approval':'');
+document.getElementById('cAmount').value=''; if(document.getElementById('cProof')) document.getElementById('cProof').value='';
+}
+function showReceipt(name,month,amt,status,proof){
+let date=new Date().toLocaleString();
+document.getElementById('receiptArea').innerHTML=`<div class="receiptBox"><h3>🧾 RECEIPT - ${currentGroup.group}</h3><p>Group Code: ${currentGroup.code}<br>Date: ${date}<br>Member: <b>${name}</b><br>Month: ${month}<br>Amount: <b>R${amt}</b><br>Status: ${status==='pending'?'<span class="red">⏳ PENDING - Waiting for Secretary to approve proof</span>':'<span class="green">✅ APPROVED</span>'}<br>Received by: ${currentUser.name}</p>${proof?`<img src="${proof}" class="proofImg">`:''}<button style="background:#25D366" onclick="shareReceipt('${name}','${month}',${amt})">📲 Share Receipt on WhatsApp</button><button class="grey" onclick="window.print()">🖨️ Print Receipt</button></div>`;
+}
+function shareReceipt(name,month,amt){let t=encodeURIComponent(`🧾 RECEIPT - ${currentGroup.group} (${currentGroup.code})\nMember: ${name}\nMonth: ${month}\nAmount: R${amt}\nReceived by: ${currentUser.name}\nThank you! - Team Allan / UMOJA`);window.open(`https://wa.me/?text=${t}`,'_blank');}
+async function approveContrib(id,name,amt){if(role==='member')return;if(!confirm('Approve R'+amt+' for '+name+'? Check proof photo.'))return;await db.collection('contribs').doc(id).update({status:'approved'});await logActivity('Approved R'+amt+' for '+name);}
+async function rejectContrib(id,name){if(role==='member')return;if(!confirm('Reject / Delete this payment for '+name+'?'))return;await db.collection('contribs').doc(id).delete();await logActivity('Rejected / Deleted payment for '+name);}
+async function editContrib(id,oldAmt){if(role==='member')return;let na=prompt('Correct amount - old was R'+oldAmt,oldAmt);if(na===null)return;await db.collection('contribs').doc(id).update({amount:Number(na)});await logActivity('Edited contribution from R'+oldAmt+' to R'+na);}
+async function deleteContrib(id){if(role==='member')return;if(!confirm('Delete this payment?'))return;await db.collection('contribs').doc(id).delete();await logActivity('Deleted a contribution');}
+async function addHelp(){if(role==='member')return;let id=document.getElementById('hMember').value;let m=members.find(x=>x.id==id);let amt=Number(document.getElementById('hAmount').value);if(!m||!amt)return alert('Choose member + amount');await db.collection('helps').add({groupId:currentGroup.id,name:m.name,amount:amt,date:document.getElementById('hDate').value,reason:document.getElementById('hReason').value});await logActivity('Recorded Help R'+amt+' for '+m.name);alert('Recorded');}
+async function deleteHelp(id){if(role==='member')return;if(!confirm('Delete this help record?'))return;await db.collection('helps').doc(id).delete();await logActivity('Deleted a help record');}
+// === V8: WHATSAPP REMINDERS ===
+function sendWhatsAppReminders(){
+let month=document.getElementById('checkMonth')?document.getElementById('checkMonth').value:'Dec 2026';
+let owers=[];
+members.forEach(m=>{let paid=contribs.filter(c=>c.name===m.name&&c.month===month&&(c.status!=='pending')).reduce((a,b)=>a+b.amount,0);if(paid<currentGroup.monthly) owers.push({m:m,paid:paid,owe:currentGroup.monthly-paid});});
+if(!owers.length) return alert('✅ Everyone paid for '+month+'! No reminders needed.');
+if(!confirm('Send WhatsApp to '+owers.length+' people who owe for '+month+'?\nIt will open WhatsApp one by one - tap SEND for each.')) return;
+owers.forEach((o,i)=>{setTimeout(()=>{let phone=(o.m.phone||'').replace(/\D/g,'');if(phone.startsWith('0')) phone='27'+phone.slice(1);let msg=encodeURIComponent(`Hi ${o.m.name} 👋\nThis is ${currentGroup.group} (${currentGroup.code}).\nYou paid R${o.paid} for ${month}, you still owe R${o.owe} (Monthly is R${currentGroup.monthly}).\nPlease pay soon so we stay strong together. Thank you! - Team Allan`);let url=phone?`https://wa.me/${phone}?text=${msg}`:`https://wa.me/?text=${msg}`;window.open(url,'_blank');},i*1200);});
+}
+// === V8: PDF REPORT ===
+function downloadPDF(){
+let totalC=contribs.filter(c=>c.status!=='pending').reduce((a,b)=>a+b.amount,0), totalH=helps.reduce((a,b)=>a+b.amount,0);
+let html=`<div style="font-family:Arial;padding:20px"><h1 style="text-align:center;color:#0a6b2e">🤝🌅 TEAM ALLAN - UMOJA</h1><h2 style="text-align:center">${currentGroup.group}</h2><p style="text-align:center">Code: ${currentGroup.code} | Owner: ${currentGroup.ownerName} | Date: ${new Date().toLocaleString()}</p><hr><p><b>Members:</b> ${members.length} / ${currentGroup.maxMembers} | <b>Collected (Approved):</b> R${totalC} | <b>Help Given:</b> R${totalH} | <b>Balance:</b> R${totalC-totalH}</p><h3>Members</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Name</th><th>Phone</th></tr>${members.map(m=>`<tr><td>${m.name}</td><td>${m.phone||''}</td></tr>`).join('')}</table><h3>Contributions (Approved Only)</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Member</th><th>Month</th><th>Amount</th><th>Status</th></tr>${contribs.map(c=>`<tr><td>${c.name}</td><td>${c.month}</td><td>R${c.amount}</td><td>${c.status||'approved'}</td></tr>`).join('')}</table><h3>Help Given</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Member</th><th>Amount</th><th>Date - Reason</th></tr>${helps.map(h=>`<tr><td>${h.name}</td><td>R${h.amount}</td><td>${h.date||''} - ${h.reason||''}</td></tr>`).join('')}</table><p style="text-align:center;margin-top:20px;font-size:12px;color:#666">Generated by Team Allan - UMOJA | TOGETHER WE RISE • MANY GROUPS, ONE PLATFORM</p></div>`;
+let w=window.open('','','width=800,height=900');w.document.write(html);w.document.close();setTimeout(()=>{w.print();},500);
+}
 function downloadCSV(type){
 if(!currentGroup) return alert('Login first');
 let csv="",filename="";
-let totalC=contribs.reduce((a,b)=>a+b.amount,0), totalH=helps.reduce((a,b)=>a+b.amount,0);
+let totalC=contribs.filter(c=>c.status!=='pending').reduce((a,b)=>a+b.amount,0), totalH=helps.reduce((a,b)=>a+b.amount,0);
 if(type==='members'){csv="Group,Member Name,Phone,Address,Join Date\n"+members.map(m=>`"${currentGroup.group}","${m.name}","${m.phone||''}","${m.address||''}","${m.join||''}"`).join("\n");filename=`${currentGroup.group}-Members.csv`;}
-if(type==='contribs'){csv="Group,Member,Month,Amount\n"+contribs.map(c=>`"${currentGroup.group}","${c.name}","${c.month}",${c.amount}`).join("\n");filename=`${currentGroup.group}-Contributions.csv`;}
+if(type==='contribs'){csv="Group,Member,Month,Amount,Status\n"+contribs.map(c=>`"${currentGroup.group}","${c.name}","${c.month}",${c.amount},"${c.status||'approved'}"`).join("\n");filename=`${currentGroup.group}-Contributions.csv`;}
 if(type==='helps'){csv="Group,Helped Member,Amount,Date,Reason\n"+helps.map(h=>`"${currentGroup.group}","${h.name}",${h.amount},"${h.date||''}","${h.reason||''}"`).join("\n");filename=`${currentGroup.group}-Help.csv`;}
 if(type==='full'){
-csv=`UMOJA NI NGUVU - GROUP PROOF REPORT\nGroup,${currentGroup.group}\nCode,${currentGroup.code}\nOwner,${currentGroup.ownerName}\nSecretary,${currentGroup.secName}\nTotal Members,${members.length} / ${currentGroup.maxMembers}\nTotal Collected,R${totalC}\nTotal Help Given,R${totalH}\nBalance Left,R${totalC-totalH}\n\nMEMBERS\nName,Phone\n`+members.map(m=>`"${m.name}","${m.phone||''}"`).join("\n")+`\n\nCONTRIBUTIONS\nMember,Month,Amount\n`+contribs.map(c=>`"${c.name}","${c.month}",${c.amount}`).join("\n")+`\n\nHELP GIVEN\nMember,Amount,Date,Reason\n`+helps.map(h=>`"${h.name}",${h.amount},"${h.date||''}","${h.reason||''}"`).join("\n");
+csv=`UMOJA NI NGUVU - GROUP PROOF REPORT\nGroup,${currentGroup.group}\nCode,${currentGroup.code}\nOwner,${currentGroup.ownerName}\nSecretary,${currentGroup.secName}\nTotal Members,${members.length} / ${currentGroup.maxMembers}\nTotal Collected (Approved),R${totalC}\nTotal Help Given,R${totalH}\nBalance Left,R${totalC-totalH}\n\nMEMBERS\nName,Phone\n`+members.map(m=>`"${m.name}","${m.phone||''}"`).join("\n")+`\n\nCONTRIBUTIONS\nMember,Month,Amount,Status\n`+contribs.map(c=>`"${c.name}","${c.month}",${c.amount},"${c.status||'approved'}"`).join("\n")+`\n\nHELP GIVEN\nMember,Amount,Date,Reason\n`+helps.map(h=>`"${h.name}",${h.amount},"${h.date||''}","${h.reason||''}"`).join("\n");
 filename=`${currentGroup.group}-FULL-REPORT.csv`;
 }
 let blob=new Blob([csv],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();alert('Downloaded '+filename+' - You can share it on WhatsApp / Print it');
 }
+function renderLogs(){document.getElementById('logList').innerHTML=logs.map(l=>`<div style="border-bottom:1px solid #eee;padding:6px 0"><b>${l.by}</b> (${l.role||''}) - ${l.action}<br><span style="color:#888;font-size:12px">${l.time||''}</span></div>`).join('')||'No activity yet';}
 function render(){
 if(!currentGroup)return;
-let totalC=contribs.reduce((a,b)=>a+b.amount,0);let totalH=helps.reduce((a,b)=>a+b.amount,0);
-document.getElementById('summary').innerHTML=`Members: ${members.length} / ${currentGroup.maxMembers} | Collected: R${totalC} | Help: R${totalH} | Left: R${totalC-totalH}`;
+let totalC=contribs.filter(c=>c.status!=='pending').reduce((a,b)=>a+b.amount,0);let totalH=helps.reduce((a,b)=>a+b.amount,0);
+let pendingAmt=contribs.filter(c=>c.status==='pending').reduce((a,b)=>a+b.amount,0);
+document.getElementById('summary').innerHTML=`Members: ${members.length} / ${currentGroup.maxMembers} | Collected: R${totalC} ${pendingAmt?`| ⏳ Pending: R${pendingAmt}`:''} | Help: R${totalH} | Left: R${totalC-totalH}`;
 document.getElementById('memberCountLabel').innerText=`${members.length} / ${currentGroup.maxMembers}`;
 document.getElementById('limitInfo').innerHTML=`You registered for <b>${currentGroup.maxMembers} members</b>. You have <b>${members.length}</b>. ${members.length>=currentGroup.maxMembers?'<span class="red">LIMIT REACHED - Contact Admin to add more</span>':''}`;
 let opts=members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');document.getElementById('cMember').innerHTML=opts;document.getElementById('hMember').innerHTML=opts;
 let canEdit=role!=='member';
 document.getElementById('memberList').innerHTML=members.map(m=>`<div class="row"><b>${m.name}</b> - ${m.phone||''}<br>${canEdit?`<button class="small" onclick="editMember('${m.id}','${m.name}')">Edit</button><button class="small red" onclick="deleteMember('${m.id}','${m.name}')">Delete</button>`:''}</div>`).join('')||'No members yet';
-document.getElementById('cList').innerHTML=contribs.map(c=>`<tr><td>${c.name}</td><td>${c.month}</td><td>R${c.amount}</td><td>${canEdit?`<button class="small" onclick="editContrib('${c.id}',${c.amount})">Edit</button><button class="small red" onclick="deleteContrib('${c.id}')">Del</button>`:''}</td></tr>`).join('');
+document.getElementById('cList').innerHTML=contribs.filter(c=>c.status!=='pending').map(c=>`<tr><td>${c.name}</td><td>${c.month}</td><td>R${c.amount}</td><td>${canEdit?`<button class="small" onclick="editContrib('${c.id}',${c.amount})">Edit</button><button class="small red" onclick="deleteContrib('${c.id}')">Del</button>`:''}</td></tr>`).join('');
+document.getElementById('pendingList').innerHTML=contribs.filter(c=>c.status==='pending').map(c=>`<div class="row"><b>${c.name}</b> - R${c.amount} - ${c.month} <span class="pendingBadge">⏳ PENDING</span>${c.proof?`<br><img src="${c.proof}" class="proofImg">`:''}<br><span style="font-size:12px;color:#666">By ${c.createdBy||''} - ${c.createdAt||''}</span>${canEdit?`<div class="flex"><button class="small" onclick="approveContrib('${c.id}','${c.name}',${c.amount})">✅ Approve</button><button class="small red" onclick="rejectContrib('${c.id}','${c.name}')">❌ Reject</button></div>`:''}</div>`).join('')||'<p style="font-size:13px;color:#666">No pending payments</p>';
 document.getElementById('hList').innerHTML=helps.map(h=>`<tr><td>${h.name}</td><td>R${h.amount}</td><td>${h.date} - ${h.reason}</td><td>${canEdit?`<button class="small red" onclick="deleteHelp('${h.id}')">Del</button>`:''}</td></tr>`).join('');
-let month=document.getElementById('checkMonth')?document.getElementById('checkMonth').value:'Dec 2026';let html='';members.forEach(m=>{let paid=contribs.filter(c=>c.name===m.name&&c.month===month).reduce((a,b)=>a+b.amount,0);if(paid<currentGroup.monthly)html+=`<div>${m.name} - Paid R${paid} - <span class="red">Owes R${currentGroup.monthly-paid}</span></div>`;});document.getElementById('owes').innerHTML=html||`<span class="green">✅ Everyone paid for ${month}!</span>`;
+let month=document.getElementById('checkMonth')?document.getElementById('checkMonth').value:'Dec 2026';let html='';members.forEach(m=>{let paid=contribs.filter(c=>c.name===m.name&&c.month===month&&(c.status!=='pending')).reduce((a,b)=>a+b.amount,0);if(paid<currentGroup.monthly)html+=`<div>${m.name} - Paid R${paid} - <span class="red">Owes R${currentGroup.monthly-paid}</span></div>`;});document.getElementById('owes').innerHTML=html||`<span class="green">✅ Everyone paid for ${month}!</span>`;
 }
 window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBar').style.display='block';});
 async function installApp(){if(deferredPrompt){deferredPrompt.prompt();let r=await deferredPrompt.userChoice;if(r.outcome==='accepted')document.getElementById('installBar').style.display='none';deferredPrompt=null;}else{alert('On Chrome: Tap 3 dots ⋮ > Add to Home Screen / Install App');}}
