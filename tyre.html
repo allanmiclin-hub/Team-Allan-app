@@ -2,58 +2,58 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TA Tyre Shop - V8</title>
+<title>TA Tyre Shop - V9 Final</title>
 <meta name="theme-color" content="#111111">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="https://via.placeholder.com/512/111111/FFFFFF?text=TA">
 <script>
-const myManifest={"name":"TA Tyre Shop","short_name":"TyreShop","start_url":"./index.html","display":"standalone","background_color":"#111111","theme_color":"#111111","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3135/3135715.png","sizes":"512x512","type":"image/png"}]};
+const myManifest={"name":"TA Tyre Shop","short_name":"TA Tyre Shop","start_url":"./tyre.html","display":"standalone","background_color":"#111111","theme_color":"#111111","icons":[{"src":"https://via.placeholder.com/512/111111/FFFFFF?text=TA","sizes":"512x512","type":"image/png"},{"src":"https://via.placeholder.com/192/111111/FFFFFF?text=TA","sizes":"192x192","type":"image/png"}]};
 const b=new Blob([JSON.stringify(myManifest)],{type:'application/json'});const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(b);document.head.appendChild(l);
 </script>
 <style>
-:root{--blue:#1565c0;--dark:#111111;--grey:#666;--light:#f4f6f8;--border:#ddd}
-body{font-family:Arial,Helvetica,sans-serif;background:#ffffff;color:#111;padding:12px;margin:0}
-h1{text-align:center;color:#111;font-size:22px;letter-spacing:0.5px}h3{color:#1565c0;font-size:17px;text-transform:uppercase;letter-spacing:0.3px;border-bottom:2px solid #1565c0;padding-bottom:6px}
+:root{--blue:#1565c0;--dark:#111111}
+body{font-family:Arial,Helvetica,sans-serif;background:#fff;color:#111;padding:12px;margin:0}
+h1{text-align:center;color:#111;font-size:22px}h3{color:#1565c0;font-size:17px;text-transform:uppercase;border-bottom:2px solid #1565c0;padding-bottom:6px}
 .card{background:#fff;padding:16px;border-radius:8px;margin-bottom:12px;border:1px solid #ddd;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
 button{background:#111;color:#fff;border:none;padding:12px;width:100%;border-radius:6px;font-size:15px;font-weight:600;margin-top:8px;cursor:pointer}
 button.small{width:auto;padding:7px 12px;font-size:13px;margin:2px}
-button.red{background:#b71c1c}button.orange{background:#ef6c00}button.grey{background:#666}button.blue{background:#1565c0}button.purple{background:#1565c0}button.green{background:#111}
+button.red{background:#b71c1c}button.orange{background:#ef6c00}button.grey{background:#666}button.blue{background:#1565c0}button.purple{background:#1565c0}
 input,select,textarea{width:100%;padding:11px;margin:5px 0;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-size:15px;background:#fff;color:#111}
 input:focus,select:focus{border-color:#1565c0;outline:none}
 .box{background:#111;color:#fff;padding:14px;border-radius:6px;text-align:center;font-weight:bold;line-height:1.6}
 table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;font-size:13px}
 .red{color:#b71c1c;font-weight:bold}.green{color:#1565c0;font-weight:bold}
-.passWrap{position:relative}.passWrap input{padding-right:45px}.eye{position:absolute;right:10px;top:11px;font-size:20px;cursor:pointer}
+.passWrap{position:relative}.passWrap input{padding-right:45px}.eye{position:absolute;right:10px;top:11px;font-size:13px;cursor:pointer;color:#1565c0;font-weight:700}
 .flex{display:flex;gap:6px;flex-wrap:wrap}.badge{background:#1565c0;color:#fff;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
 .row{border:1px solid #eee;padding:10px;border-radius:6px;margin:6px 0;background:#fafafa}
-#installBar{display:none;background:#111;color:#fff;padding:12px;border-radius:8px;text-align:center;margin-bottom:12px}
+#installBar{display:block;background:#111;color:#fff;padding:12px;border-radius:8px;text-align:center;margin-bottom:12px}
 #installBar button{background:#fff;color:#111;margin-top:6px}
-.tabBtn{flex:1;background:#111} .tabBtn.active{background:#1565c0}
+.tabBtn{flex:1;background:#111}.tabBtn.active{background:#1565c0}
 .receiptBox{background:#fff;border:1px solid #111;padding:14px;border-radius:6px;text-align:center}
 .proofImg{max-width:100%;border-radius:6px;margin-top:6px}
 .pendingBadge{background:#ef6c00;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px}
 .topBar{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #111;padding-bottom:8px}
-.menuBtn{width:50px;background:#111;font-size:22px;padding:8px}
+.menuBtn{width:70px;background:#111;font-size:14px;padding:10px}
 #menuDrop{display:none;background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px;position:absolute;right:12px;top:60px;z-index:99;width:220px;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
 #menuDrop button{background:#111;margin-top:4px;text-align:left}
-.sizeGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.sizeGrid input{text-align:center}
-.sizeGrid label{font-size:11px;text-align:center;display:block;color:#666}
+.sizeGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.sizeGrid input{text-align:center}.sizeGrid label{font-size:11px;text-align:center;display:block;color:#666}
 .stockRow{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #eee;font-size:14px}
 .headerSub{text-align:center;color:#666;font-size:12px;letter-spacing:1px;font-weight:600}
 .logoBox{text-align:center;margin-bottom:12px}
-.logoBox .logo{font-size:22px;font-weight:800;letter-spacing:2px;color:#111}
-.logoBox .logo span{color:#1565c0}
+.logoTA{width:72px;height:72px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;letter-spacing:2px;margin:0 auto 8px;border-radius:12px;border:3px solid #1565c0}
+.logoBox .logo{font-size:22px;font-weight:800;letter-spacing:2px;color:#111}.logoBox .logo span{color:#1565c0}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 </head>
 <body>
-<div id="installBar">Install Tyre Shop App<br><button onclick="installApp()">INSTALL APP NOW</button></div>
+<div id="installBar">Install TA Tyre Shop App on your phone<br><button onclick="installApp()">INSTALL APP NOW</button> <button onclick="document.getElementById('installBar').style.display='none'" style="background:#666">Hide</button></div>
 
 <div id="authScreen">
 <div class="logoBox">
+  <div class="logoTA">TA</div>
   <div class="logo">TEAM <span>ALLAN</span></div>
   <div style="font-size:18px;font-weight:700;">TYRE SHOP</div>
   <div class="headerSub">TOGETHER WE RISE - MANY SHOPS, ONE APP</div>
@@ -77,13 +77,13 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 <div id="resetStep2" style="display:none">
 <input id="fResetCode" placeholder="6-Digit Code" inputmode="numeric">
 <div class="passWrap"><input id="fNewPass" type="password" placeholder="New Password"><span class="eye" onclick="togglePass('fNewPass')">Show</span></div>
-<button class="orange" onclick="doResetPassword()">RESET PASSWORD & LOGIN</button>
+<button class="orange" onclick="doResetPassword()">RESET PASSWORD AND LOGIN</button>
 </div>
 <button class="grey" onclick="hideForgot()">Back</button>
 </div>
 <div id="signupBox" class="card" style="display:none">
 <h3>Create New Tyre Shop</h3>
-<p style="font-size:13px">Fill ALL - we will send your Shop Code to your email.</p>
+<p style="font-size:13px">Fill ALL - we will send your Shop Code to your email. You create your own login. Alain only approves your shop.</p>
 <input id="sEmail" type="email" placeholder="Your Email *">
 <input id="sPhone" placeholder="Your Phone *">
 <input id="sOwnerName" placeholder="Boss Full Name (Owner) *">
@@ -94,7 +94,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 <input id="sMaxMembers" type="number" placeholder="Number of Workers *">
 <input id="sMonthly" type="number" value="0" placeholder="Starting Cash / Float (R)">
 <input id="sLogName" placeholder="Supplier Name - e.g. Cape Town Wholesale *"><input id="sLogPhone" placeholder="Supplier Phone *">
-<button onclick="doSignup()">CREATE SHOP & SEND CODE</button>
+<button onclick="doSignup()">CREATE SHOP AND SEND CODE</button>
 <p id="signupMsg" style="text-align:center"></p>
 <div id="signupResult" style="display:none;background:#f4f6f8;padding:10px;border-radius:6px;text-align:center;border:1px solid #ddd"></div>
 </div>
@@ -114,15 +114,15 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 </div>
 
 <div id="superScreen" class="card" style="display:none">
-<h1>SUPER ADMIN - Alain</h1><p style="text-align:center">Approve / Block Shops</p>
+<h1>SUPER ADMIN - Alain</h1><p style="text-align:center">Approve / Block Shops Only. You do not see shop passwords or sales inside shops.</p>
 <div id="pendingGroups"></div><h3>All Approved Shops</h3><div id="allGroups"></div>
 <button class="blue" onclick="logout()">Go To Login</button>
 </div>
 
 <div id="mainApp" style="display:none">
 <div class="topBar">
-<h1 style="margin:0;text-align:left">TA TYRE SHOP - <span id="groupName">SHOP</span></h1>
-<button class="menuBtn" onclick="toggleMenu()">Menu</button>
+<div style="display:flex;align-items:center;gap:8px"><div style="width:38px;height:38px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;border-radius:8px;border:2px solid #1565c0">TA</div><h1 style="margin:0;text-align:left">TA TYRE SHOP - <span id="groupName">SHOP</span></h1></div>
+<button class="menuBtn" onclick="toggleMenu()">MENU</button>
 </div>
 <div id="menuDrop">
 <button onclick="showPage('home');toggleMenu()">Home</button>
@@ -207,7 +207,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 </div>
 
 <div id="settingsPage" style="display:none">
-<div class="card" id="groupSettingsCard"><h3>Shop Settings - Boss & Manager Can Edit</h3>
+<div class="card" id="groupSettingsCard"><h3>Shop Settings - Boss and Manager Can Edit</h3>
 <label>Shop Name</label><input id="sGroup2"><label>Starting Cash / Float (R)</label><input id="sMonthly2" type="number"><label>Max Workers (Contact Alain)</label><input id="sMax2" type="number" disabled><button onclick="saveSettings()">SAVE SETTINGS</button><p id="saveSettingsMsg"></p></div>
 <div class="card" id="changeLoginCard"><h3>Change Logins - BOSS ONLY</h3><input id="newMyName" placeholder="New Username For ME (Boss)"><div class="passWrap"><input id="newMyPass" type="password" placeholder="New Password For ME"><span class="eye" onclick="togglePass('newMyPass')">Show</span></div><button onclick="changeMyLogin()">CHANGE MY LOGIN</button><p id="changeLoginMsg"></p></div>
 <div class="card" id="manageUsersCard"><h3>Manage Users - BOSS ONLY</h3><input id="uName" placeholder="New Username"><div class="passWrap"><input id="uPass" type="password" placeholder="New Password"><span class="eye" onclick="togglePass('uPass')">Show</span></div><input id="uEmail" type="email" placeholder="User Email for Forgot Password"><select id="uRole"><option value="secretary">Manager / Secretary</option><option value="member">Worker - View Only</option><option value="owner">Boss / Owner</option></select><button onclick="addUser()">ADD USER</button><div id="userList" style="margin-top:10px"></div></div>
@@ -392,7 +392,10 @@ document.getElementById('expensesList').innerHTML=expenses.map(e=>`<div class="r
 let owers=sales.filter(s=>s.owe>0); document.getElementById('owes').innerHTML=owers.map(o=>`<div>${o.customer||'Customer'} - ${o.size} inch ${o.brand} - <span class="red">Owes R${o.owe}</span> - ${o.phone||''}</div>`).join('')||'<span class="green">No one owes.</span>';
 }
 window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBar').style.display='block';});
-async function installApp(){if(deferredPrompt){deferredPrompt.prompt();let r=await deferredPrompt.userChoice;if(r.outcome==='accepted')document.getElementById('installBar').style.display='none';deferredPrompt=null;}else{alert('On Chrome: Tap 3 dots > Add to Home Screen');}}
+async function installApp(){
+if(deferredPrompt){deferredPrompt.prompt();let r=await deferredPrompt.userChoice;if(r.outcome==='accepted')document.getElementById('installBar').style.display='none';deferredPrompt=null;}
+else{alert('To Install: Tap Chrome 3 dots (top right) > Add to Home Screen > Install. Your icon will be black TA.');}
+}
 </script>
 </body>
 </html>
