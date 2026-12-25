@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TA Tyre Shop - V8</title>
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>
+const myManifest={"name":"TA Tyre Shop","short_name":"TyreShop","start_url":"./index.html","display":"standalone","background_color":"#111111","theme_color":"#111111","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3135/3135715.png","sizes":"512x512","type":"image/png"}]};
+const b=new Blob([JSON.stringify(myManifest)],{type:'application/json'});const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(b);document.head.appendChild(l);
+</script>
+<style>
+:root{--blue:#1565c0;--dark:#111111;--grey:#666;--light:#f4f6f8;--border:#ddd}
+body{font-family:Arial,Helvetica,sans-serif;background:#ffffff;color:#111;padding:12px;margin:0}
+h1{text-align:center;color:#111;font-size:22px;letter-spacing:0.5px}h3{color:#1565c0;font-size:17px;text-transform:uppercase;letter-spacing:0.3px;border-bottom:2px solid #1565c0;padding-bottom:6px}
+.card{background:#fff;padding:16px;border-radius:8px;margin-bottom:12px;border:1px solid #ddd;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+button{background:#111;color:#fff;border:none;padding:12px;width:100%;border-radius:6px;font-size:15px;font-weight:600;margin-top:8px;cursor:pointer}
+button.small{width:auto;padding:7px 12px;font-size:13px;margin:2px}
+button.red{background:#b71c1c}button.orange{background:#ef6c00}button.grey{background:#666}button.blue{background:#1565c0}button.purple{background:#1565c0}button.green{background:#111}
+input,select,textarea{width:100%;padding:11px;margin:5px 0;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-size:15px;background:#fff;color:#111}
+input:focus,select:focus{border-color:#1565c0;outline:none}
+.box{background:#111;color:#fff;padding:14px;border-radius:6px;text-align:center;font-weight:bold;line-height:1.6}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;font-size:13px}
+.red{color:#b71c1c;font-weight:bold}.green{color:#1565c0;font-weight:bold}
+.passWrap{position:relative}.passWrap input{padding-right:45px}.eye{position:absolute;right:10px;top:11px;font-size:20px;cursor:pointer}
+.flex{display:flex;gap:6px;flex-wrap:wrap}.badge{background:#1565c0;color:#fff;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.row{border:1px solid #eee;padding:10px;border-radius:6px;margin:6px 0;background:#fafafa}
+#installBar{display:none;background:#111;color:#fff;padding:12px;border-radius:8px;text-align:center;margin-bottom:12px}
+#installBar button{background:#fff;color:#111;margin-top:6px}
+.tabBtn{flex:1;background:#111} .tabBtn.active{background:#1565c0}
+.receiptBox{background:#fff;border:1px solid #111;padding:14px;border-radius:6px;text-align:center}
+.proofImg{max-width:100%;border-radius:6px;margin-top:6px}
+.pendingBadge{background:#ef6c00;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px}
+.topBar{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #111;padding-bottom:8px}
+.menuBtn{width:50px;background:#111;font-size:22px;padding:8px}
+#menuDrop{display:none;background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px;position:absolute;right:12px;top:60px;z-index:99;width:220px;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+#menuDrop button{background:#111;margin-top:4px;text-align:left}
+.sizeGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.sizeGrid input{text-align:center}
+.sizeGrid label{font-size:11px;text-align:center;display:block;color:#666}
+.stockRow{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #eee;font-size:14px}
+.headerSub{text-align:center;color:#666;font-size:12px;letter-spacing:1px;font-weight:600}
+.logoBox{text-align:center;margin-bottom:12px}
+.logoBox .logo{font-size:22px;font-weight:800;letter-spacing:2px;color:#111}
+.logoBox .logo span{color:#1565c0}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
+<body>
+<div id="installBar">Install Tyre Shop App<br><button onclick="installApp()">INSTALL APP NOW</button></div>
+
+<div id="authScreen">
+<div class="logoBox">
+  <div class="logo">TEAM <span>ALLAN</span></div>
+  <div style="font-size:18px;font-weight:700;">TYRE SHOP</div>
+  <div class="headerSub">TOGETHER WE RISE - MANY SHOPS, ONE APP</div>
+</div>
+<div style="display:flex;gap:6px"><button class="tabBtn active" id="tabLogin" onclick="showAuth('login')">LOGIN</button><button class="tabBtn" id="tabSignup" onclick="showAuth('signup')">CREATE SHOP</button><button class="tabBtn" id="tabJoin" onclick="showAuth('join')">JOIN SHOP</button></div>
+<div id="loginBox" class="card">
+<p style="text-align:center">Login - Username + Password + Shop Code</p>
+<input id="lu" placeholder="Username">
+<div class="passWrap"><input id="lp" type="password" placeholder="Password"><span class="eye" onclick="togglePass('lp')">Show</span></div>
+<input id="lgCode" placeholder="Shop Code e.g. TYR-1234">
+<label><input type="checkbox" id="remember" style="width:auto"> Remember Me</label>
+<button onclick="doLogin()">LOGIN</button>
+<button class="blue" onclick="showForgot()">Forgot Password?</button>
+<p id="loginMsg" style="color:red;text-align:center"></p>
+</div>
+<div id="forgotBox" class="card" style="display:none">
+<h3>Forgot Password</h3>
+<input id="fUser" placeholder="Your Username"><input id="fCode" placeholder="Shop Code e.g. TYR-1234"><input id="fEmail" type="email" placeholder="Email to send code to">
+<button onclick="sendResetCode()">SEND RESET CODE</button>
+<p id="forgotMsg" style="text-align:center"></p>
+<div id="resetStep2" style="display:none">
+<input id="fResetCode" placeholder="6-Digit Code" inputmode="numeric">
+<div class="passWrap"><input id="fNewPass" type="password" placeholder="New Password"><span class="eye" onclick="togglePass('fNewPass')">Show</span></div>
+<button class="orange" onclick="doResetPassword()">RESET PASSWORD & LOGIN</button>
+</div>
+<button class="grey" onclick="hideForgot()">Back</button>
+</div>
+<div id="signupBox" class="card" style="display:none">
+<h3>Create New Tyre Shop</h3>
+<p style="font-size:13px">Fill ALL - we will send your Shop Code to your email.</p>
+<input id="sEmail" type="email" placeholder="Your Email *">
+<input id="sPhone" placeholder="Your Phone *">
+<input id="sOwnerName" placeholder="Boss Full Name (Owner) *">
+<input id="sGroup" placeholder="Shop Name e.g. Allan Tyres Khayelitsha *">
+<input id="sUser" placeholder="Choose Username *">
+<div class="passWrap"><input id="sPass" type="password" placeholder="Choose Password *"><span class="eye" onclick="togglePass('sPass')">Show</span></div>
+<input id="sSecName" placeholder="Manager Full Name *"><input id="sSecPhone" placeholder="Manager Phone *">
+<input id="sMaxMembers" type="number" placeholder="Number of Workers *">
+<input id="sMonthly" type="number" value="0" placeholder="Starting Cash / Float (R)">
+<input id="sLogName" placeholder="Supplier Name - e.g. Cape Town Wholesale *"><input id="sLogPhone" placeholder="Supplier Phone *">
+<button onclick="doSignup()">CREATE SHOP & SEND CODE</button>
+<p id="signupMsg" style="text-align:center"></p>
+<div id="signupResult" style="display:none;background:#f4f6f8;padding:10px;border-radius:6px;text-align:center;border:1px solid #ddd"></div>
+</div>
+<div id="joinBox" class="card" style="display:none">
+<h3>Join With Shop Code</h3>
+<input id="jCode" placeholder="Shop Code e.g. TYR-1234"><input id="jUser" placeholder="Your Username (given by Boss)">
+<div class="passWrap"><input id="jPass" type="password" placeholder="Your Password"><span class="eye" onclick="togglePass('jPass')">Show</span></div>
+<button onclick="doJoin()">JOIN SHOP</button>
+<button class="blue" onclick="showForgot()">Forgot Password?</button>
+<p id="joinMsg" style="color:red;text-align:center"></p>
+</div>
+</div>
+
+<div id="pendingScreen" class="card" style="display:none">
+<h1>Waiting For Approval</h1><p id="pendingText" style="text-align:center"></p>
+<button class="grey" onclick="logout()">Back to Login</button>
+</div>
+
+<div id="superScreen" class="card" style="display:none">
+<h1>SUPER ADMIN - Alain</h1><p style="text-align:center">Approve / Block Shops</p>
+<div id="pendingGroups"></div><h3>All Approved Shops</h3><div id="allGroups"></div>
+<button class="blue" onclick="logout()">Go To Login</button>
+</div>
+
+<div id="mainApp" style="display:none">
+<div class="topBar">
+<h1 style="margin:0;text-align:left">TA TYRE SHOP - <span id="groupName">SHOP</span></h1>
+<button class="menuBtn" onclick="toggleMenu()">Menu</button>
+</div>
+<div id="menuDrop">
+<button onclick="showPage('home');toggleMenu()">Home</button>
+<button onclick="showPage('settings');toggleMenu()">Settings</button>
+<button onclick="showPage('settings');toggleMenu()">Manage Users</button>
+<button onclick="showPage('settings');toggleMenu()">My Shop Details</button>
+<button class="red" onclick="logout()">Logout</button>
+</div>
+<p style="text-align:center">Welcome <b id="whoIs"></b> <span id="roleBadge" class="badge"></span> | Code: <b id="showCode"></b></p>
+<p style="text-align:center"><span id="monthlyLabel"></span> | Live</p>
+
+<div id="homePage">
+<div class="card"><div class="box" id="summary">Loading...</div></div>
+
+<div id="editArea">
+<div class="card"><h3>1. Stock In - Wholesale From Cape Town</h3>
+<p style="font-size:12px;color:#666">No Brand, No Photo here. Just sizes + cost.</p>
+<label>Date Bought</label><input id="stDate" placeholder="e.g. 25 Dec 2026">
+<label>How Many Tyres Bought Per Size?</label>
+<div class="sizeGrid">
+<div><label>13 inch</label><input id="sz13" type="number" placeholder="0"></div>
+<div><label>14 inch</label><input id="sz14" type="number" placeholder="0"></div>
+<div><label>15 inch</label><input id="sz15" type="number" placeholder="0"></div>
+<div><label>16 inch</label><input id="sz16" type="number" placeholder="0"></div>
+<div><label>17 inch</label><input id="sz17" type="number" placeholder="0"></div>
+<div><label>18 inch</label><input id="sz18" type="number" placeholder="0"></div>
+</div>
+<label>Total Cost Paid For Tyres (R)</label><input id="stCost" type="number" placeholder="e.g. 8000">
+<label>Materials Cost - Patches, Plugs, Soap (R) - Total Only</label><input id="stMatCost" type="number" placeholder="e.g. 500">
+<input id="stNote" placeholder="Note - e.g. 40 tyres mixed, from CT Wholesale">
+<button onclick="addStockIn()">ADD STOCK IN</button><p id="stMsg" class="green" style="text-align:center"></p>
+</div>
+
+<div class="card"><h3>2. Sales - Second Hand Tyres</h3>
+<select id="saleSize"><option value="13">13 inch</option><option value="14">14 inch</option><option value="15" selected>15 inch</option><option value="16">16 inch</option><option value="17">17 inch</option><option value="18">18 inch</option></select>
+<input id="saleBrand" placeholder="Tyre Brand * e.g. Bridgestone, Dunlop, Pirelli - for returns">
+<input id="saleCustomer" placeholder="Customer Name">
+<input id="salePhone" placeholder="Customer Phone - for owe reminders">
+<input id="salePrice" type="number" placeholder="Selling Price (R) e.g. 450">
+<input id="salePaid" type="number" placeholder="Amount Paid Now (R) - leave = full price">
+<select id="salePay"><option value="Cash">Cash</option><option value="EFT">EFT / Capitec</option><option value="Owe">Owe - Pay Later</option></select>
+<label style="font-size:13px">Photo Proof (optional)</label><input id="saleProof" type="file" accept="image/*">
+<button onclick="addSale()">RECORD SALE</button><p id="saleMsg"></p><div id="receiptArea"></div>
+</div>
+
+<div class="card"><h3>3. Services - Puncture Fix</h3>
+<select id="servType"><option>Puncture - Plug</option><option>Puncture - Patch</option><option>Balancing</option><option>Fitting Only</option><option>Rotation</option><option>Tube Change</option><option>Other Service</option></select>
+<input id="servCustomer" placeholder="Customer Name / Car Plate">
+<input id="servPrice" type="number" placeholder="Price (R) e.g. 80, 120">
+<select id="servPay"><option value="Cash">Cash</option><option value="EFT">EFT</option><option value="Owe">Owe</option></select>
+<button onclick="addService()">RECORD SERVICE</button>
+</div>
+
+<div class="card"><h3>4. Expenses - Wages + Lunch</h3>
+<select id="expType" onchange="toggleExp()"><option value="Wages">Weekly Wages - Worker</option><option value="Lunch">Daily Lunch</option><option value="Other">Other Expense - Rent / Transport</option></select>
+<div id="expWagesBox"><input id="expWorker" placeholder="Worker Name e.g. Junior"><input id="expWeek" placeholder="Week e.g. Week 1 - Dec"></div>
+<div id="expLunchBox" style="display:none"><input id="expDate" placeholder="Date e.g. 25 Dec"></div>
+<input id="expAmount" type="number" placeholder="Amount (R)">
+<input id="expNote" placeholder="Note - optional">
+<button onclick="addExpense()">RECORD EXPENSE</button>
+</div>
+</div>
+
+<div class="card"><h3>5. Stock Left - By Size (Auto)</h3><p style="font-size:12px;color:#666">Auto: Bought - Sold = Left. No typing.</p><div id="stockLeft"></div>
+<h4>Recent Stock In</h4><div id="stockInList"></div></div>
+
+<div class="card"><h3>Recent Sales</h3><div id="salesList"></div>
+<h4>Recent Services</h4><div id="servicesList"></div>
+<h4>Recent Expenses</h4><div id="expensesList"></div></div>
+
+<div class="card"><h3>6. Who Owes?</h3><div id="owes"></div><button style="background:#1565c0" onclick="sendWhatsAppReminders()">WHATSAPP REMIND ALL WHO OWE</button></div>
+
+<div class="card"><h3>7. Report + Profit</h3>
+<p style="font-size:13px">Download proof for Boss, share on WhatsApp, or print.</p>
+<button class="purple" onclick="downloadCSV('sales')">DOWNLOAD SALES</button>
+<button class="purple" onclick="downloadCSV('services')">DOWNLOAD SERVICES</button>
+<button class="purple" onclick="downloadCSV('expenses')">DOWNLOAD EXPENSES</button>
+<button style="background:#111" onclick="downloadCSV('full')">DOWNLOAD FULL REPORT</button>
+<button style="background:#1565c0" onclick="downloadPDF()">DOWNLOAD PDF REPORT - Official</button></div>
+
+<div class="card"><h3>Activity Log - Who Did What?</h3><div id="logList" style="font-size:13px"></div></div>
+</div>
+
+<div id="settingsPage" style="display:none">
+<div class="card" id="groupSettingsCard"><h3>Shop Settings - Boss & Manager Can Edit</h3>
+<label>Shop Name</label><input id="sGroup2"><label>Starting Cash / Float (R)</label><input id="sMonthly2" type="number"><label>Max Workers (Contact Alain)</label><input id="sMax2" type="number" disabled><button onclick="saveSettings()">SAVE SETTINGS</button><p id="saveSettingsMsg"></p></div>
+<div class="card" id="changeLoginCard"><h3>Change Logins - BOSS ONLY</h3><input id="newMyName" placeholder="New Username For ME (Boss)"><div class="passWrap"><input id="newMyPass" type="password" placeholder="New Password For ME"><span class="eye" onclick="togglePass('newMyPass')">Show</span></div><button onclick="changeMyLogin()">CHANGE MY LOGIN</button><p id="changeLoginMsg"></p></div>
+<div class="card" id="manageUsersCard"><h3>Manage Users - BOSS ONLY</h3><input id="uName" placeholder="New Username"><div class="passWrap"><input id="uPass" type="password" placeholder="New Password"><span class="eye" onclick="togglePass('uPass')">Show</span></div><input id="uEmail" type="email" placeholder="User Email for Forgot Password"><select id="uRole"><option value="secretary">Manager / Secretary</option><option value="member">Worker - View Only</option><option value="owner">Boss / Owner</option></select><button onclick="addUser()">ADD USER</button><div id="userList" style="margin-top:10px"></div></div>
+<div class="card"><h3>My Shop Details</h3><div id="myRegDetails" style="font-size:13px"></div></div>
+<button class="grey" onclick="showPage('home')">Back to Home</button>
+<button class="red" onclick="logout()">LOGOUT</button>
+</div>
+</div>
+
+<script>
+const firebaseConfig={apiKey:"AIzaSyCwY2c1eaSal-dgkIee1Xc474Y0r8Be6hM",authDomain:"umoja-ni-nguvu-899db.firebaseapp.com",projectId:"umoja-ni-nguvu-899db",storageBucket:"umoja-ni-nguvu-899db.firebasestorage.app",messagingSenderId:"588138351826",appId:"1:588138351826:web:a3f31eb0cfe3a287f6b10b"};
+firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
+const EMAILJS_PUBLIC="IUR6U8ojiRUecAqhhH", EMAILJS_SERVICE="service_rjq7da5", EMAILJS_TEMPLATE="template_4i7kx48";
+try{ emailjs.init(EMAILJS_PUBLIC);}catch(e){}
+let stockIns=[],sales=[],services=[],expenses=[],users=[],logs=[],currentGroup=null,currentUser=null,role='',deferredPrompt=null,allGroups=[];
+const SIZES=["13","14","15","16","17","18"];
+function genCode(){return "TYR-"+Math.floor(1000+Math.random()*9000);}
+function showAuth(which){['login','signup','join'].forEach(w=>{document.getElementById(w+'Box').style.display=w===which?'block':'none';document.getElementById('tab'+w.charAt(0).toUpperCase()+w.slice(1)).classList.toggle('active',w===which);});document.getElementById('forgotBox').style.display='none';}
+function togglePass(id){let p=document.getElementById(id);p.type=p.type==='password'?'text':'password';}
+function toggleMenu(){let m=document.getElementById('menuDrop');m.style.display=m.style.display==='block'?'none':'block';}
+function toggleExp(){let t=document.getElementById('expType').value;document.getElementById('expWagesBox').style.display=t==='Wages'?'block':'none';document.getElementById('expLunchBox').style.display=t!=='Wages'?'block':'none';}
+async function logActivity(action){ if(!currentGroup||!currentUser) return; try{ await db.collection('tyreLogs').add({groupId:currentGroup.id,action:action,by:currentUser.name,role:role,time:new Date().toLocaleString()}); }catch(e){} }
+function showForgot(){document.getElementById('loginBox').style.display='none';document.getElementById('signupBox').style.display='none';document.getElementById('joinBox').style.display='none';document.getElementById('forgotBox').style.display='block';document.getElementById('resetStep2').style.display='none';document.getElementById('forgotMsg').innerHTML='';if(document.getElementById('lu').value) document.getElementById('fUser').value=document.getElementById('lu').value;if(document.getElementById('lgCode').value) document.getElementById('fCode').value=document.getElementById('lgCode').value;}
+function hideForgot(){document.getElementById('forgotBox').style.display='none';showAuth('login');}
+async function sendResetCode(){
+  let u=document.getElementById('fUser').value.trim();let code=document.getElementById('fCode').value.trim().toUpperCase();let email=document.getElementById('fEmail').value.trim();
+  if(!u||!code||!email) return document.getElementById('forgotMsg').innerHTML='<span class="red">Fill Username + Shop Code + Email</span>';
+  document.getElementById('forgotMsg').innerHTML='Checking and sending...';
+  try{
+    let gs=await db.collection('tyreShops').where('code','==',code).get();
+    if(gs.empty) return document.getElementById('forgotMsg').innerHTML='<span class="red">Wrong Shop Code</span>';
+    let g={id:gs.docs[0].id,...gs.docs[0].data()};
+    let us=await db.collection('tyreUsers').where('groupId','==',g.id).where('name','==',u).get();
+    if(us.empty) return document.getElementById('forgotMsg').innerHTML='<span class="red">Username not found</span>';
+    let userDoc=us.docs[0]; try{ await db.collection('tyreUsers').doc(userDoc.id).update({email:email}); }catch(e){}
+    let resetCode=Math.floor(100000+Math.random()*900000).toString();
+    let olds=await db.collection('tyreResets').where('userId','==',userDoc.id).get(); for(let d of olds.docs){ await db.collection('tyreResets').doc(d.id).delete(); }
+    await db.collection('tyreResets').add({userId:userDoc.id,groupId:g.id,groupCode:code,username:u,email:email,code:resetCode,used:false,expiresAt:Date.now()+15*60*1000,createdAt:new Date().toISOString()});
+    let sent=false; try{ await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:email,to_name:u,from_name:"Team Allan",reply_to:"allanmiclin@gmail.com",group_name:g.group,group_code:code,owner_name:u,message:`Hello ${u}, Your Tyre Shop password reset code for "${g.group}" (${code}) is: ${resetCode}. Expires in 15 mins.`}); sent=true; }catch(e){}
+    document.getElementById('resetStep2').style.display='block';
+    document.getElementById('forgotMsg').innerHTML=sent?'<span class="green">Code sent to '+email+'</span>':'<span class="red">Email failed. Testing code: <b>'+resetCode+'</b></span>';
+  }catch(e){ document.getElementById('forgotMsg').innerHTML='<span class="red">Error: '+e.message+'</span>'; }
+}
+async function doResetPassword(){
+  let u=document.getElementById('fUser').value.trim();let code=document.getElementById('fCode').value.trim().toUpperCase();let entered=document.getElementById('fResetCode').value.trim();let newPass=document.getElementById('fNewPass').value.trim();
+  if(!entered||!newPass) return document.getElementById('forgotMsg').innerHTML='<span class="red">Enter code + new password</span>';
+  try{ let rs=await db.collection('tyreResets').where('username','==',u).where('groupCode','==',code).where('code','==',entered).where('used','==',false).get(); if(rs.empty) return document.getElementById('forgotMsg').innerHTML='<span class="red">Wrong / used code</span>'; let rDoc=rs.docs[0]; let r=rDoc.data(); if(Date.now()>r.expiresAt) return document.getElementById('forgotMsg').innerHTML='<span class="red">Code expired</span>'; await db.collection('tyreUsers').doc(r.userId).update({pass:newPass}); await db.collection('tyreResets').doc(rDoc.id).update({used:true}); alert('Password changed. Login now.'); document.getElementById('lu').value=u; document.getElementById('lgCode').value=code; hideForgot(); }catch(e){ document.getElementById('forgotMsg').innerHTML='<span class="red">Error: '+e.message+'</span>'; }
+}
+function logout(){ localStorage.removeItem('tyre_remember'); currentGroup=null;currentUser=null;role=''; document.getElementById('mainApp').style.display='none'; document.getElementById('superScreen').style.display='none'; document.getElementById('pendingScreen').style.display='none'; document.getElementById('authScreen').style.display='block'; document.getElementById('lu').value='';document.getElementById('lp').value='';document.getElementById('lgCode').value=''; showAuth('login'); window.scrollTo(0,0); }
+async function doSignup(){
+  let email=document.getElementById('sEmail').value.trim(),phone=document.getElementById('sPhone').value.trim(),owner=document.getElementById('sOwnerName').value.trim(),group=document.getElementById('sGroup').value.trim(),user=document.getElementById('sUser').value.trim(),pass=document.getElementById('sPass').value.trim(),secN=document.getElementById('sSecName').value.trim(),secP=document.getElementById('sSecPhone').value.trim(),maxM=Number(document.getElementById('sMaxMembers').value),monthly=Number(document.getElementById('sMonthly').value)||0,logN=document.getElementById('sLogName').value.trim(),logP=document.getElementById('sLogPhone').value.trim();
+  if(!email||!phone||!owner||!group||!user||!pass||!secN||!secP||!maxM||!logN||!logP) return document.getElementById('signupMsg').innerHTML='<span class="red">Please fill ALL fields</span>';
+  let code=genCode(); let g={code,group,email,phone,ownerName:owner,secName:secN,secPhone:secP,maxMembers:maxM,monthly,logName:logN,logPhone:logP,status:"pending",createdAt:new Date().toISOString()};
+  try{ let docRef=await db.collection('tyreShops').add(g);g.id=docRef.id; await db.collection('tyreUsers').add({groupId:g.id,groupCode:code,name:user,pass:pass,role:"owner",email:email,blocked:false}); }catch(e){return document.getElementById('signupMsg').innerHTML='<span class="red">Error: '+e.message+'</span>';}
+  let sent=false; try{ await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:email,group_name:group,group_code:code,owner_name:owner,message:`Hello ${owner}, Your Tyre Shop "${group}" Code is: ${code}. Waiting for approval from Alain.`}); sent=true; }catch(e){}
+  document.getElementById('signupResult').style.display='block';
+  document.getElementById('signupResult').innerHTML=`Shop Created<br><b>Shop Code: ${code}</b><br><b>Username: ${user}</b><br><b>Password: ${pass}</b><br>SAVE ALL 3<br>Shop: ${group}<br>${sent?'Code sent to '+email:'Email failed - SAVE code now'}<br><br>Waiting for Alain to APPROVE you.<br><button onclick="shareWhatsApp('${code}','${group}')" style="background:#1565c0">Share Code on WhatsApp</button>`;
+}
+function shareWhatsApp(code,group){let t=encodeURIComponent(`Hello. My Tyre Shop "${group}" Code is: ${code}. Please approve me.`);window.open(`https://wa.me/27600000000?text=${t}`,'_blank');}
+async function loadGroups(){let s=await db.collection('tyreShops').get();allGroups=s.docs.map(d=>({id:d.id,...d.data()}));renderSuper();}
+function renderSuper(){ let pending=allGroups.filter(g=>g.status==="pending"); document.getElementById('pendingGroups').innerHTML=pending.length?pending.map(g=>`<div class="row"><b>${g.group}</b> - Code: ${g.code}<br>Boss: ${g.ownerName} - ${g.phone} - ${g.email}<br>Manager: ${g.secName} - ${g.secPhone}<br>Supplier: ${g.logName} - ${g.logPhone}<br>Workers: ${g.maxMembers}<br><div class="flex"><button class="small" onclick="approveGroup('${g.id}')">APPROVE</button><button class="small red" onclick="rejectGroup('${g.id}')">REJECT</button></div></div>`).join(''):'<p class="green">No pending shops</p>'; let approved=allGroups.filter(g=>g.status==="approved"); document.getElementById('allGroups').innerHTML=approved.map(g=>`<div class="row"><b>${g.group}</b> - ${g.code} - ${g.ownerName}<br><button class="small orange" onclick="blockGroup('${g.id}')">Block</button></div>`).join('')||'None yet'; }
+async function approveGroup(id){await db.collection('tyreShops').doc(id).update({status:"approved"});alert('Approved.');loadGroups();}
+async function rejectGroup(id){if(!confirm('Reject and delete?'))return;await db.collection('tyreShops').doc(id).delete();loadGroups();}
+async function blockGroup(id){await db.collection('tyreShops').doc(id).update({status:"blocked"});alert('Blocked');loadGroups();}
+async function doLogin(){
+let u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value.trim(),code=document.getElementById('lgCode').value.trim().toUpperCase();
+if(u==="Alain"&&p==="UmojaAdmin2026!"&&code==="SUPER"){document.getElementById('authScreen').style.display='none';document.getElementById('superScreen').style.display='block';loadGroups();return;}
+if(!u||!p||!code) return document.getElementById('loginMsg').innerText='Enter username, password + Shop Code';
+let gs=await db.collection('tyreShops').where('code','==',code).get(); if(gs.empty) return document.getElementById('loginMsg').innerText='Wrong Shop Code';
+let g={id:gs.docs[0].id,...gs.docs[0].data()};
+if(g.status==="pending"){document.getElementById('authScreen').style.display='none';document.getElementById('pendingScreen').style.display='block';document.getElementById('pendingText').innerHTML=`Shop <b>${g.group}</b> (${g.code}) is still <b>PENDING</b>. Alain must approve.`;return;}
+if(g.status==="blocked") return document.getElementById('loginMsg').innerText='Blocked by Alain';
+let us=await db.collection('tyreUsers').where('groupId','==',g.id).where('name','==',u).where('pass','==',p).get(); if(us.empty) return document.getElementById('loginMsg').innerText='Wrong username or password';
+let user={id:us.docs[0].id,...us.docs[0].data()}; if(user.blocked) return document.getElementById('loginMsg').innerText='Account BLOCKED';
+if(document.getElementById('remember').checked) localStorage.setItem('tyre_remember',JSON.stringify({name:u,pass:p,code})); else localStorage.removeItem('tyre_remember');
+enterApp(g,user);
+}
+async function doJoin(){ let code=document.getElementById('jCode').value.trim().toUpperCase(),u=document.getElementById('jUser').value.trim(),p=document.getElementById('jPass').value.trim(); document.getElementById('lu').value=u;document.getElementById('lp').value=p;document.getElementById('lgCode').value=code;showAuth('login');doLogin(); }
+function enterApp(g,user){ currentGroup=g;currentUser=user;role=user.role; document.getElementById('authScreen').style.display='none';document.getElementById('pendingScreen').style.display='none';document.getElementById('mainApp').style.display='block'; document.getElementById('groupName').innerText=g.group;document.getElementById('whoIs').innerText=user.name;document.getElementById('roleBadge').innerText=role.toUpperCase();document.getElementById('showCode').innerText=g.code; document.getElementById('monthlyLabel').innerText='Float: R'+(g.monthly||0); document.getElementById('editArea').style.display=(role==='member')?'none':'block'; let isOwner=(role==='owner');let isSec=(role==='secretary'); document.getElementById('groupSettingsCard').style.display=(isOwner||isSec)?'block':'none'; document.getElementById('changeLoginCard').style.display=isOwner?'block':'none'; document.getElementById('manageUsersCard').style.display=isOwner?'block':'none'; document.getElementById('sGroup2').value=g.group;document.getElementById('sMonthly2').value=g.monthly||0;document.getElementById('sMax2').value=g.maxMembers||''; document.getElementById('newMyName').value=user.name; document.getElementById('myRegDetails').innerHTML=`<b>Shop:</b> ${g.group}<br><b>Boss:</b> ${g.ownerName} - ${g.phone} - ${g.email}<br><b>Manager:</b> ${g.secName} - ${g.secPhone}<br><b>Supplier:</b> ${g.logName} - ${g.logPhone}<br><b>Workers:</b> ${g.maxMembers}<br><b>Code:</b> ${g.code}`; startListeners(); }
+function startListeners(){
+db.collection('tyreStockIn').where('groupId','==',currentGroup.id).onSnapshot(s=>{stockIns=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+db.collection('tyreSales').where('groupId','==',currentGroup.id).onSnapshot(s=>{sales=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+db.collection('tyreServices').where('groupId','==',currentGroup.id).onSnapshot(s=>{services=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+db.collection('tyreExpenses').where('groupId','==',currentGroup.id).onSnapshot(s=>{expenses=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+db.collection('tyreUsers').where('groupId','==',currentGroup.id).onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));renderUsers();});
+db.collection('tyreLogs').where('groupId','==',currentGroup.id).onSnapshot(s=>{logs=s.docs.map(d=>({id:d.id,...d.data()}));renderLogs();});
+}
+function showPage(p){document.getElementById('homePage').style.display=p==='home'?'block':'none';document.getElementById('settingsPage').style.display=p==='settings'?'block':'none';document.getElementById('menuDrop').style.display='none';if(p==='settings')renderUsers();}
+window.onload=async()=>{ let saved=localStorage.getItem('tyre_remember'); if(saved){let u=JSON.parse(saved);document.getElementById('lu').value=u.name;document.getElementById('lp').value=u.pass;document.getElementById('lgCode').value=u.code;} };
+async function saveSettings(){ if(role==='member') return alert('Workers cannot edit'); let ng=document.getElementById('sGroup2').value||currentGroup.group,nm=Number(document.getElementById('sMonthly2').value)||0; currentGroup.group=ng;currentGroup.monthly=nm; try{await db.collection('tyreShops').doc(currentGroup.id).update({group:ng,monthly:nm});}catch(e){} document.getElementById('groupName').innerText=ng;document.getElementById('monthlyLabel').innerText='Float: R'+nm; document.getElementById('saveSettingsMsg').innerHTML='<span class="green">Saved</span>'; await logActivity('Changed settings to '+ng); alert('Saved.');render(); }
+async function changeMyLogin(){ if(role!=='owner') return alert('Only Boss'); let nn=document.getElementById('newMyName').value.trim();let np=document.getElementById('newMyPass').value.trim(); if(!nn && !np) return alert('Type new username or password'); if(nn && users.find(x=>x.name===nn && x.id!==currentUser.id)) return alert('Username exists'); let update={}; if(nn) update.name=nn; if(np) update.pass=np; await db.collection('tyreUsers').doc(currentUser.id).update(update); if(nn) currentUser.name=nn; document.getElementById('changeLoginMsg').innerHTML='<span class="green">Changed. Logging out...</span>'; setTimeout(()=>{logout();},800); }
+async function editUserLogin(i){ if(role!=='owner') return; let u=users[i]; let nn=prompt('New Username for '+u.name,u.name); if(nn===null) return; let np=prompt('New Password (leave empty to keep)',''); if(np===null) return; if(nn && nn!==u.name && users.find(x=>x.name===nn)) return alert('Username exists'); let update={}; if(nn) update.name=nn; if(np) update.pass=np; if(Object.keys(update).length===0) return; await db.collection('tyreUsers').doc(u.id).update(update); alert('Updated for '+(nn||u.name)); }
+async function addUser(){if(role!=='owner')return alert('Only Boss');let n=document.getElementById('uName').value.trim(),p=document.getElementById('uPass').value.trim(),em=document.getElementById('uEmail')?document.getElementById('uEmail').value.trim():'',r=document.getElementById('uRole').value;if(!n||!p)return alert('Enter username + password');if(users.find(x=>x.name===n))return alert('Username exists');await db.collection('tyreUsers').add({groupId:currentGroup.id,groupCode:currentGroup.code,name:n,pass:p,role:r,email:em||'',blocked:false});document.getElementById('uName').value='';document.getElementById('uPass').value='';await logActivity('Added user '+n+' as '+r);alert(n+' added');}
+async function toggleBlock(i){if(role!=='owner')return;users[i].blocked=!users[i].blocked;await db.collection('tyreUsers').doc(users[i].id).update({blocked:users[i].blocked});await logActivity((users[i].blocked?'Blocked ':'Unblocked ')+users[i].name);}
+async function deleteUser(i){if(role!=='owner')return;if(users[i].name===currentUser.name)return alert('Cannot delete yourself');if(!confirm('Delete '+users[i].name+'?'))return;let n=users[i].name;await db.collection('tyreUsers').doc(users[i].id).delete();await logActivity('Deleted user '+n);}
+function renderUsers(){if(role!=='owner'){document.getElementById('userList').innerHTML='';return;}let h='';users.forEach((u,i)=>{h+=`<div class="row"><b>${u.name}</b> - ${u.role} ${u.email?' - '+u.email:''} ${u.blocked?'<span class="red">BLOCKED</span>':'<span class="green">Active</span>'}<br><div class="flex"><button class="small blue" onclick="editUserLogin(${i})">Edit</button><button class="small orange" onclick="toggleBlock(${i})">${u.blocked?'Unblock':'Block'}</button><button class="small red" onclick="deleteUser(${i})">Delete</button></div></div>`;});document.getElementById('userList').innerHTML=h||'No users';}
+async function addStockIn(){
+if(role==='member')return alert('View only');
+let sizes={}; let totalTyres=0; SIZES.forEach(sz=>{let v=Number(document.getElementById('sz'+sz).value)||0; sizes[sz]=v; totalTyres+=v;});
+let cost=Number(document.getElementById('stCost').value)||0; let matCost=Number(document.getElementById('stMatCost').value)||0; let date=document.getElementById('stDate').value||new Date().toLocaleDateString(); let note=document.getElementById('stNote').value;
+if(totalTyres===0 && cost===0 && matCost===0) return alert('Enter sizes or cost');
+await db.collection('tyreStockIn').add({groupId:currentGroup.id,sizes:sizes,totalTyres:totalTyres,cost:cost,matCost:matCost,date:date,note:note,by:currentUser.name,createdAt:new Date().toLocaleString()});
+await logActivity('Stock In: '+totalTyres+' tyres R'+cost+' + Materials R'+matCost);
+SIZES.forEach(sz=>document.getElementById('sz'+sz).value=''); document.getElementById('stCost').value='';document.getElementById('stMatCost').value='';document.getElementById('stNote').value='';
+document.getElementById('stMsg').innerText='Stock Added: '+totalTyres+' tyres';
+alert('Stock Added.');
+}
+async function deleteStockIn(id){if(role==='member')return;if(!confirm('Delete this Stock In?'))return;await db.collection('tyreStockIn').doc(id).delete();await logActivity('Deleted a Stock In');}
+function readProof(){return new Promise((res)=>{let f=document.getElementById('saleProof');if(!f||!f.files||!f.files[0]) return res('');let r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f.files[0]);});}
+async function addSale(){
+if(role==='member')return alert('View only');
+let size=document.getElementById('saleSize').value, brand=document.getElementById('saleBrand').value.trim(), cust=document.getElementById('saleCustomer').value.trim(), phone=document.getElementById('salePhone').value.trim(), price=Number(document.getElementById('salePrice').value), paidInput=document.getElementById('salePaid').value, pay=document.getElementById('salePay').value;
+if(!brand||!price) return alert('Enter Brand + Price');
+let paid=paidInput===""?price:Number(paidInput); let owe=price-paid; if(owe<0) owe=0;
+let proof=await readProof(); let status=proof?'pending':'approved';
+await db.collection('tyreSales').add({groupId:currentGroup.id,size:size,brand:brand,customer:cust,phone:phone,price:price,paid:paid,owe:owe,pay:pay,proof:proof,status:status,by:currentUser.name,date:new Date().toLocaleString()});
+await logActivity('Sold '+size+' inch '+brand+' to '+cust+' R'+price+' Paid R'+paid+(proof?' - PENDING':''));
+showReceipt(cust,size,brand,price,paid,owe,status,proof);
+document.getElementById('saleMsg').innerText=owe>0?cust+' still owes R'+owe:'Paid fully'+(proof?' - Waiting approval':'');
+document.getElementById('saleBrand').value='';document.getElementById('saleCustomer').value='';document.getElementById('salePhone').value='';document.getElementById('salePrice').value='';document.getElementById('salePaid').value='';if(document.getElementById('saleProof'))document.getElementById('saleProof').value='';
+}
+function showReceipt(cust,size,brand,price,paid,owe,status,proof){
+document.getElementById('receiptArea').innerHTML=`<div class="receiptBox"><h3>RECEIPT - ${currentGroup.group}</h3><p>Code: ${currentGroup.code}<br>Date: ${new Date().toLocaleString()}<br>Customer: <b>${cust||'Walk-in'}</b><br>Tyre: ${size} inch - <b>${brand}</b><br>Price: <b>R${price}</b> | Paid: R${paid} | Owes: R${owe}<br>Status: ${status==='pending'?'<span class="red">PENDING APPROVAL</span>':'<span class="green">APPROVED</span>'}<br>Sold by: ${currentUser.name}</p>${proof?`<img src="${proof}" class="proofImg">`:''}<button style="background:#1565c0" onclick="shareReceipt('${cust}','${size}','${brand}',${price},${paid},${owe})">Share Receipt WhatsApp</button><button class="grey" onclick="window.print()">Print</button></div>`;
+}
+function shareReceipt(cust,size,brand,price,paid,owe){let t=encodeURIComponent(`RECEIPT - ${currentGroup.group} (${currentGroup.code})\nCustomer: ${cust}\nTyre: ${size} inch ${brand}\nPrice: R${price} | Paid: R${paid} | Owes: R${owe}\nThank you. - Team Allan Tyres`);window.open(`https://wa.me/?text=${t}`,'_blank');}
+async function approveSale(id,brand,price){if(role==='member')return;if(!confirm('Approve '+brand+' R'+price+'?'))return;await db.collection('tyreSales').doc(id).update({status:'approved'});await logActivity('Approved sale '+brand+' R'+price);}
+async function rejectSale(id,brand){if(role==='member')return;if(!confirm('Reject / Delete '+brand+'?'))return;await db.collection('tyreSales').doc(id).delete();await logActivity('Rejected sale '+brand);}
+async function deleteSale(id){if(role==='member')return;if(!confirm('Delete this sale?'))return;await db.collection('tyreSales').doc(id).delete();await logActivity('Deleted a sale');}
+async function addService(){
+if(role==='member')return alert('View only');
+let type=document.getElementById('servType').value, cust=document.getElementById('servCustomer').value.trim(), price=Number(document.getElementById('servPrice').value), pay=document.getElementById('servPay').value;
+if(!price) return alert('Enter price');
+await db.collection('tyreServices').add({groupId:currentGroup.id,type:type,customer:cust,price:price,pay:pay,by:currentUser.name,date:new Date().toLocaleString()});
+await logActivity('Service '+type+' for '+cust+' R'+price); document.getElementById('servCustomer').value='';document.getElementById('servPrice').value=''; alert('Service Recorded R'+price);
+}
+async function deleteService(id){if(role==='member')return;if(!confirm('Delete service?'))return;await db.collection('tyreServices').doc(id).delete();await logActivity('Deleted a service');}
+async function addExpense(){
+if(role==='member')return alert('View only');
+let type=document.getElementById('expType').value, amt=Number(document.getElementById('expAmount').value), note=document.getElementById('expNote').value;
+let worker=document.getElementById('expWorker').value, week=document.getElementById('expWeek').value, date=document.getElementById('expDate').value;
+if(!amt) return alert('Enter amount');
+await db.collection('tyreExpenses').add({groupId:currentGroup.id,type:type,worker:worker,week:week,date:date||new Date().toLocaleDateString(),amount:amt,note:note,by:currentUser.name,createdAt:new Date().toLocaleString()});
+await logActivity('Expense '+type+' R'+amt+' '+(worker||date||'')); document.getElementById('expAmount').value='';document.getElementById('expNote').value=''; alert('Expense Recorded R'+amt);
+}
+async function deleteExpense(id){if(role==='member')return;if(!confirm('Delete expense?'))return;await db.collection('tyreExpenses').doc(id).delete();await logActivity('Deleted an expense');}
+function sendWhatsAppReminders(){
+let owers=sales.filter(s=>s.owe>0);
+if(!owers.length) return alert('No one owes.');
+if(!confirm('Send WhatsApp to '+owers.length+' people who owe? Opens one by one.')) return;
+owers.forEach((o,i)=>{setTimeout(()=>{let phone=(o.phone||'').replace(/\D/g,'');if(phone.startsWith('0')) phone='27'+phone.slice(1);let msg=encodeURIComponent(`Hi ${o.customer||'Customer'}\nThis is ${currentGroup.group} (${currentGroup.code}).\nYou bought ${o.size} inch ${o.brand} for R${o.price}, you paid R${o.paid}, you still owe R${o.owe}.\nPlease pay soon. Thank you. - Team Allan Tyres`);let url=phone?`https://wa.me/${phone}?text=${msg}`:`https://wa.me/?text=${msg}`;window.open(url,'_blank');},i*1200);});
+}
+function downloadPDF(){
+let totalSales=sales.filter(s=>s.status!=='pending').reduce((a,b)=>a+b.price,0), totalServ=services.reduce((a,b)=>a+b.price,0), totalStock=stockIns.reduce((a,b)=>a+b.cost+b.matCost,0), totalExp=expenses.reduce((a,b)=>a+b.amount,0);
+let html=`<div style="font-family:Arial;padding:20px"><h1 style="text-align:center;color:#111">TEAM ALLAN - TYRE SHOP</h1><h2 style="text-align:center">${currentGroup.group}</h2><p style="text-align:center">Code: ${currentGroup.code} | Boss: ${currentGroup.ownerName} | Date: ${new Date().toLocaleString()}</p><hr><p><b>Sales (Tyres):</b> R${totalSales} | <b>Services:</b> R${totalServ} | <b>Total IN:</b> R${totalSales+totalServ}<br><b>Stock Cost:</b> R${totalStock} | <b>Expenses:</b> R${totalExp} | <b>PROFIT:</b> R${totalSales+totalServ-totalStock-totalExp}</p><h3>Sales</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Customer</th><th>Tyre</th><th>Price</th><th>Paid / Owes</th></tr>${sales.map(s=>`<tr><td>${s.customer||''}</td><td>${s.size} inch ${s.brand}</td><td>R${s.price}</td><td>R${s.paid} / R${s.owe}</td></tr>`).join('')}</table><h3>Services</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Type</th><th>Customer</th><th>Price</th></tr>${services.map(s=>`<tr><td>${s.type}</td><td>${s.customer||''}</td><td>R${s.price}</td></tr>`).join('')}</table><h3>Expenses</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Type</th><th>Who / Date</th><th>Amount</th></tr>${expenses.map(e=>`<tr><td>${e.type}</td><td>${e.worker||e.date||''}</td><td>R${e.amount}</td></tr>`).join('')}</table><p style="text-align:center;font-size:12px;color:#666">Generated by Team Allan Tyre Shop | TOGETHER WE RISE</p></div>`;
+let w=window.open('','','width=800,height=900');w.document.write(html);w.document.close();setTimeout(()=>{w.print();},500);
+}
+function downloadCSV(type){
+if(!currentGroup) return alert('Login first'); let csv="",filename="";
+let totalSales=sales.filter(s=>s.status!=='pending').reduce((a,b)=>a+b.price,0), totalServ=services.reduce((a,b)=>a+b.price,0), totalStock=stockIns.reduce((a,b)=>a+b.cost+b.matCost,0), totalExp=expenses.reduce((a,b)=>a+b.amount,0);
+if(type==='sales'){csv="Shop,Customer,Phone,Size,Brand,Price,Paid,Owes,Pay,Date\n"+sales.map(s=>`"${currentGroup.group}","${s.customer||''}","${s.phone||''}","${s.size}","${s.brand}",${s.price},${s.paid},${s.owe},"${s.pay}","${s.date}"`).join("\n");filename=`${currentGroup.group}-Sales.csv`;}
+if(type==='services'){csv="Shop,Type,Customer,Price,Pay,Date\n"+services.map(s=>`"${currentGroup.group}","${s.type}","${s.customer||''}",${s.price},"${s.pay}","${s.date}"`).join("\n");filename=`${currentGroup.group}-Services.csv`;}
+if(type==='expenses'){csv="Shop,Type,Worker/Date,Amount,Note\n"+expenses.map(e=>`"${currentGroup.group}","${e.type}","${e.worker||e.date||''}",${e.amount},"${e.note||''}"`).join("\n");filename=`${currentGroup.group}-Expenses.csv`;}
+if(type==='full'){csv=`TEAM ALLAN TYRE SHOP REPORT\nShop,${currentGroup.group}\nCode,${currentGroup.code}\nTotal Sales Tyres,R${totalSales}\nTotal Services,R${totalServ}\nTotal Stock Cost,R${totalStock}\nTotal Expenses,R${totalExp}\nPROFIT,R${totalSales+totalServ-totalStock-totalExp}\n\nSALES\nCustomer,Size,Brand,Price,Paid,Owes\n`+sales.map(s=>`"${s.customer||''}","${s.size}","${s.brand}",${s.price},${s.paid},${s.owe}`).join("\n")+`\n\nSERVICES\nType,Customer,Price\n`+services.map(s=>`"${s.type}","${s.customer||''}",${s.price}`).join("\n")+`\n\nEXPENSES\nType,Who,Amount\n`+expenses.map(e=>`"${e.type}","${e.worker||e.date||''}",${e.amount}`).join("\n");filename=`${currentGroup.group}-FULL.csv`;}
+let blob=new Blob([csv],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();alert('Downloaded '+filename);
+}
+function renderLogs(){document.getElementById('logList').innerHTML=logs.slice(-30).reverse().map(l=>`<div style="border-bottom:1px solid #eee;padding:6px 0"><b>${l.by}</b> (${l.role||''}) - ${l.action}<br><span style="color:#888;font-size:12px">${l.time||''}</span></div>`).join('')||'No activity yet';}
+function render(){
+if(!currentGroup)return;
+let totalSales=sales.filter(s=>s.status!=='pending').reduce((a,b)=>a+b.price,0), totalServ=services.reduce((a,b)=>a+b.price,0), totalStock=stockIns.reduce((a,b)=>a+b.cost+b.matCost,0), totalExp=expenses.reduce((a,b)=>a+b.amount,0), pendingAmt=sales.filter(s=>s.status==='pending').reduce((a,b)=>a+b.price,0);
+let profit=totalSales+totalServ-totalStock-totalExp;
+document.getElementById('summary').innerHTML=`Sales Tyres: R${totalSales} | Services: R${totalServ} ${pendingAmt?`| Pending: R${pendingAmt}`:''}<br>Stock Cost: R${totalStock} | Expenses: R${totalExp}<br>PROFIT LEFT: R${profit}`;
+let canEdit=role!=='member';
+let bought={}; SIZES.forEach(sz=>bought[sz]=0); stockIns.forEach(st=>{SIZES.forEach(sz=>bought[sz]+=Number(st.sizes?st.sizes[sz]:0)||0);});
+let sold={}; SIZES.forEach(sz=>sold[sz]=0); sales.forEach(s=>{if(sold[s.size]!==undefined) sold[s.size]++;});
+document.getElementById('stockLeft').innerHTML=SIZES.map(sz=>`<div class="stockRow"><span><b>${sz} inch</b> - Bought ${bought[sz]} - Sold ${sold[sz]}</span><b class="${bought[sz]-sold[sz]<=2?'red':'green'}">Left: ${bought[sz]-sold[sz]}</b></div>`).join('');
+document.getElementById('stockInList').innerHTML=stockIns.map(st=>`<div class="row"><b>${st.date}</b> - ${st.totalTyres} tyres - Cost R${st.cost} + Mat R${st.matCost} - ${SIZES.map(sz=>st.sizes[sz]?sz+' inch x'+st.sizes[sz]:'').filter(x=>x).join(', ')}<br><span style="font-size:12px;color:#666">${st.note||''} - By ${st.by||''}</span>${canEdit?`<br><button class="small red" onclick="deleteStockIn('${st.id}')">Delete</button>`:''}</div>`).join('')||'No stock yet';
+document.getElementById('salesList').innerHTML=sales.filter(s=>s.status!=='pending').map(s=>`<div class="row"><b>${s.customer||'Walk-in'}</b> - ${s.size} inch ${s.brand} - R${s.price} - Paid R${s.paid} - Owes R${s.owe} - ${s.pay}${s.proof?`<br><img src="${s.proof}" class="proofImg">`:''}${canEdit?`<br><button class="small red" onclick="deleteSale('${s.id}')">Delete</button>`:''}</div>`).join('')||'No sales yet';
+let pend=sales.filter(s=>s.status==='pending');
+if(pend.length){ document.getElementById('salesList').innerHTML+=`<h4>Pending Approval</h4>`+pend.map(s=>`<div class="row"><b>${s.customer||''}</b> - ${s.size} inch ${s.brand} - R${s.price} <span class="pendingBadge">PENDING</span>${s.proof?`<br><img src="${s.proof}" class="proofImg">`:''}<br>${canEdit?`<button class="small" onclick="approveSale('${s.id}','${s.brand}',${s.price})">Approve</button><button class="small red" onclick="rejectSale('${s.id}','${s.brand}')">Reject</button>`:''}</div>`).join(''); }
+document.getElementById('servicesList').innerHTML=services.map(s=>`<div class="row"><b>${s.type}</b> - ${s.customer||''} - R${s.price} - ${s.pay}${canEdit?`<br><button class="small red" onclick="deleteService('${s.id}')">Delete</button>`:''}</div>`).join('')||'No services yet';
+document.getElementById('expensesList').innerHTML=expenses.map(e=>`<div class="row"><b>${e.type}</b> - ${e.worker||e.date||''} - R${e.amount} - ${e.note||''}${canEdit?`<br><button class="small red" onclick="deleteExpense('${e.id}')">Delete</button>`:''}</div>`).join('')||'No expenses yet';
+let owers=sales.filter(s=>s.owe>0); document.getElementById('owes').innerHTML=owers.map(o=>`<div>${o.customer||'Customer'} - ${o.size} inch ${o.brand} - <span class="red">Owes R${o.owe}</span> - ${o.phone||''}</div>`).join('')||'<span class="green">No one owes.</span>';
+}
+window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBar').style.display='block';});
+async function installApp(){if(deferredPrompt){deferredPrompt.prompt();let r=await deferredPrompt.userChoice;if(r.outcome==='accepted')document.getElementById('installBar').style.display='none';deferredPrompt=null;}else{alert('On Chrome: Tap 3 dots > Add to Home Screen');}}
+</script>
+</body>
+</html>
