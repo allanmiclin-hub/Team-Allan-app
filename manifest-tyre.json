@@ -1,20 +1,21 @@
 {
   "name": "TA Tyre Shop",
   "short_name": "TA Tyre",
+  "id": "/Team-Allan-app/tyre.html",
+  "start_url": "/Team-Allan-app/tyre.html",
+  "scope": "/Team-Allan-app/",
   "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#111111",
-  "start_url": "./tyre.html",
-  "scope": "./",
   "icons": [
     {
-      "src": "data:image/svg+xml,[STRIPPED 1055 chars]",
+      "src": "data:image/svg+xml,[STRIPPED]",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml,[STRIPPED 1055 chars]",
+      "src": "data:image/svg+xml,[STRIPPED]",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
