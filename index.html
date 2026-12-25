@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>
-const myManifest={"name":"TA Group App","short_name":"Umoja","start_url":"./index.html","display":"standalone","background_color":"#0a6b2e","theme_color":"#0a6b2e","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3135/3135715.png","sizes":"512x512","type":"image/png"}]};
+const myManifest={"name":"TA Group App","short_name":"TA Group","start_url":"./index.html","display":"standalone","background_color":"#0a6b2e","theme_color":"#0a6b2e","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3135/3135715.png","sizes":"512x512","type":"image/png"}]};
 const b=new Blob([JSON.stringify(myManifest)],{type:'application/json'});const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(b);document.head.appendChild(l);
 </script>
 <style>
@@ -93,10 +93,10 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 </div>
 <div id="joinBox" class="card" style="display:none">
 <h3>👥 Join With Group Code</h3>
-<p style="font-size:13px">For MEMBERS invited by an Owner. Ask your Owner for Group Code + Your Username + Password.</p>
+<p style="font-size:13px">For MEMBERS invited by an Owner. Ask your Owner for Group Code only. Then create YOUR OWN Username + YOUR OWN Password. NEVER use Secretary password.</p>
 <input id="jCode" placeholder="Group Code e.g. UMO-1234">
-<input id="jUser" placeholder="Your Username (given by Owner)">
-<div class="passWrap"><input id="jPass" type="password" placeholder="Your Password"><span class="eye" onclick="togglePass('jPass')">👁️</span></div>
+<input id="jUser" placeholder="Your Username (choose your own)">
+<div class="passWrap"><input id="jPass" type="password" placeholder="Create YOUR OWN Password"><span class="eye" onclick="togglePass('jPass')">👁️</span></div>
 <button onclick="doJoin()">👥 JOIN GROUP</button>
 <button class="blue" onclick="showForgot()">🔑 Forgot Password?</button>
 <p id="joinMsg" style="color:red;text-align:center"></p>
@@ -156,7 +156,6 @@ let members=[],contribs=[],helps=[],users=[],logs=[],currentGroup=null,currentUs
 function genCode(){return "UMO-"+Math.floor(1000+Math.random()*9000);}
 function showAuth(which){['login','signup','join'].forEach(w=>{document.getElementById(w+'Box').style.display=w===which?'block':'none';document.getElementById('tab'+w.charAt(0).toUpperCase()+w.slice(1)).classList.toggle('active',w===which);});document.getElementById('forgotBox').style.display='none';}
 function togglePass(id){let p=document.getElementById(id);p.type=p.type==='password'?'text':'password';}
-// === V8: ACTIVITY LOG ===
 async function logActivity(action){ if(!currentGroup||!currentUser) return; try{ await db.collection('logs').add({groupId:currentGroup.id,action:action,by:currentUser.name,role:role,time:new Date().toLocaleString()}); }catch(e){} }
 function showForgot(){
   document.getElementById('loginBox').style.display='none';
@@ -278,16 +277,34 @@ if(user.blocked) return document.getElementById('loginMsg').innerText='⛔ Accou
 if(document.getElementById('remember').checked) localStorage.setItem('umoja_remember',JSON.stringify({name:u,pass:p,code})); else localStorage.removeItem('umoja_remember');
 enterApp(g,user);
 }
+// === FIXED JOIN - MEMBER CREATES OWN ACCOUNT, NEVER USES SECRETARY PASSWORD ===
 async function doJoin(){
 let code=document.getElementById('jCode').value.trim().toUpperCase(),u=document.getElementById('jUser').value.trim(),p=document.getElementById('jPass').value.trim();
-document.getElementById('lu').value=u;document.getElementById('lp').value=p;document.getElementById('lgCode').value=code;showAuth('login');doLogin();
-  }
+if(!code||!u||!p) return document.getElementById('joinMsg').innerText='Fill Code + Username + Your OWN Password';
+if(p.length<4) return document.getElementById('joinMsg').innerText='Password must be 4+ characters';
+try{
+let gs=await db.collection('groups').where('code','==',code).get();
+if(gs.empty) return document.getElementById('joinMsg').innerText='Wrong Group Code';
+let g={id:gs.docs[0].id,...gs.docs[0].data()};
+if(g.status!=="approved") return document.getElementById('joinMsg').innerText='Group not approved yet - Ask Alain to approve';
+let us=await db.collection('users').where('groupId','==',g.id).where('name','==',u).get();
+if(!us.empty){
+  document.getElementById('lu').value=u;document.getElementById('lp').value=p;document.getElementById('lgCode').value=code;showAuth('login');doLogin();return;
+}
+await db.collection('users').add({groupId:g.id,groupCode:code,name:u,pass:p,role:"member",email:"",blocked:false});
+try{ await db.collection('logs').add({groupId:g.id,action:'New member joined: '+u,by:u,role:'member',time:new Date().toLocaleString()}); }catch(e){}
+document.getElementById('joinMsg').innerHTML='<span style="color:green">✅ Account created as MEMBER! Now login with your OWN password.</span>';
+document.getElementById('lu').value=u;document.getElementById('lp').value=p;document.getElementById('lgCode').value=code;
+showAuth('login');
+}catch(e){ document.getElementById('joinMsg').innerText='Error: '+e.message; }
+}
   function enterApp(g,user){
 currentGroup=g;currentUser=user;role=user.role;
 document.getElementById('authScreen').style.display='none';document.getElementById('pendingScreen').style.display='none';document.getElementById('mainApp').style.display='block';
 document.getElementById('groupName').innerText=g.group;document.getElementById('whoIs').innerText=user.name;document.getElementById('roleBadge').innerText=role.toUpperCase();document.getElementById('showCode').innerText=g.code;
 document.getElementById('monthlyLabel').innerText='R'+g.monthly+' / Month / Member';
 document.getElementById('editArea').style.display=(role==='member')?'none':'block';
+document.getElementById('settingsBtn').style.display=(role==='member')?'none':'block';
 let isOwner=(role==='owner');let isSec=(role==='secretary');
 document.getElementById('groupSettingsCard').style.display=(isOwner||isSec)?'block':'none';
 document.getElementById('changeLoginCard').style.display=isOwner?'block':'none';
@@ -358,7 +375,6 @@ document.getElementById('mName').value='';await logActivity('Added member '+n);a
 }
 async function deleteMember(id,name){if(role==='member')return;if(!confirm('Delete '+name+'?'))return;await db.collection('members').doc(id).delete();await logActivity('Deleted member '+name);}
 async function editMember(id,name){if(role==='member')return;let nn=prompt('Edit name',name);if(!nn)return;await db.collection('members').doc(id).update({name:nn});await logActivity('Edited member '+name+' to '+nn);}
-// === V8: CONTRIB + PROOF + RECEIPT ===
 function readProofFile(){return new Promise((res)=>{let f=document.getElementById('cProof');if(!f||!f.files||!f.files[0]) return res('');let r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f.files[0]);});}
 async function addContrib(){
 if(role==='member')return;
@@ -384,7 +400,6 @@ async function editContrib(id,oldAmt){if(role==='member')return;let na=prompt('C
 async function deleteContrib(id){if(role==='member')return;if(!confirm('Delete this payment?'))return;await db.collection('contribs').doc(id).delete();await logActivity('Deleted a contribution');}
 async function addHelp(){if(role==='member')return;let id=document.getElementById('hMember').value;let m=members.find(x=>x.id==id);let amt=Number(document.getElementById('hAmount').value);if(!m||!amt)return alert('Choose member + amount');await db.collection('helps').add({groupId:currentGroup.id,name:m.name,amount:amt,date:document.getElementById('hDate').value,reason:document.getElementById('hReason').value});await logActivity('Recorded Help R'+amt+' for '+m.name);alert('Recorded');}
 async function deleteHelp(id){if(role==='member')return;if(!confirm('Delete this help record?'))return;await db.collection('helps').doc(id).delete();await logActivity('Deleted a help record');}
-// === V8: WHATSAPP REMINDERS ===
 function sendWhatsAppReminders(){
 let month=document.getElementById('checkMonth')?document.getElementById('checkMonth').value:'Dec 2026';
 let owers=[];
@@ -393,7 +408,6 @@ if(!owers.length) return alert('✅ Everyone paid for '+month+'! No reminders ne
 if(!confirm('Send WhatsApp to '+owers.length+' people who owe for '+month+'?\nIt will open WhatsApp one by one - tap SEND for each.')) return;
 owers.forEach((o,i)=>{setTimeout(()=>{let phone=(o.m.phone||'').replace(/\D/g,'');if(phone.startsWith('0')) phone='27'+phone.slice(1);let msg=encodeURIComponent(`Hi ${o.m.name} 👋\nThis is ${currentGroup.group} (${currentGroup.code}).\nYou paid R${o.paid} for ${month}, you still owe R${o.owe} (Monthly is R${currentGroup.monthly}).\nPlease pay soon so we stay strong together. Thank you! - Team Allan`);let url=phone?`https://wa.me/${phone}?text=${msg}`:`https://wa.me/?text=${msg}`;window.open(url,'_blank');},i*1200);});
 }
-// === V8: PDF REPORT ===
 function downloadPDF(){
 let totalC=contribs.filter(c=>c.status!=='pending').reduce((a,b)=>a+b.amount,0), totalH=helps.reduce((a,b)=>a+b.amount,0);
 let html=`<div style="font-family:Arial;padding:20px"><h1 style="text-align:center;color:#0a6b2e">🤝🌅 TEAM ALLAN - UMOJA</h1><h2 style="text-align:center">${currentGroup.group}</h2><p style="text-align:center">Code: ${currentGroup.code} | Owner: ${currentGroup.ownerName} | Date: ${new Date().toLocaleString()}</p><hr><p><b>Members:</b> ${members.length} / ${currentGroup.maxMembers} | <b>Collected (Approved):</b> R${totalC} | <b>Help Given:</b> R${totalH} | <b>Balance:</b> R${totalC-totalH}</p><h3>Members</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Name</th><th>Phone</th></tr>${members.map(m=>`<tr><td>${m.name}</td><td>${m.phone||''}</td></tr>`).join('')}</table><h3>Contributions (Approved Only)</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Member</th><th>Month</th><th>Amount</th><th>Status</th></tr>${contribs.map(c=>`<tr><td>${c.name}</td><td>${c.month}</td><td>R${c.amount}</td><td>${c.status||'approved'}</td></tr>`).join('')}</table><h3>Help Given</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Member</th><th>Amount</th><th>Date - Reason</th></tr>${helps.map(h=>`<tr><td>${h.name}</td><td>R${h.amount}</td><td>${h.date||''} - ${h.reason||''}</td></tr>`).join('')}</table><p style="text-align:center;margin-top:20px;font-size:12px;color:#666">Generated by Team Allan - UMOJA | TOGETHER WE RISE • MANY GROUPS, ONE PLATFORM</p></div>`;
