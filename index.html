@@ -2,14 +2,13 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TA Group App- For All Groups</title>
+<title>TA Groups - Team Allan</title>
 <meta name="theme-color" content="#0a6b2e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script>
-const myManifest={"name":"TA Group App","short_name":"TA Group","start_url":"./index.html","display":"standalone","background_color":"#0a6b2e","theme_color":"#0a6b2e","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3135/3135715.png","sizes":"512x512","type":"image/png"}]};
-const b=new Blob([JSON.stringify(myManifest)],{type:'application/json'});const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(b);document.head.appendChild(l);
-</script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="group-icon-192.png">
+<link rel="apple-touch-icon" href="group-icon-192.png">
 <style>
 body{font-family:Arial;background:#f2f2f2;padding:12px;margin:0}
 h1{text-align:center;color:#0a6b2e;font-size:22px}h3{color:#0a6b2e}
@@ -30,6 +29,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 .receiptBox{background:#fff;border:2px dashed #0a6b2e;padding:12px;border-radius:10px;text-align:center}
 .proofImg{max-width:100%;border-radius:8px;margin-top:6px}
 .pendingBadge{background:#ff9800;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px}
+.langBar{display:flex;gap:6px;align-items:center;justify-content:center;background:#fff;padding:8px;border-radius:8px;margin-bottom:10px;font-size:13px}.langBar select{width:auto;margin:0;padding:8px}
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -37,23 +37,25 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 </head>
 <body>
-<div id="installBar">📲 Install Umoja App like WhatsApp<br><button onclick="installApp()">⬇️ INSTALL APP NOW</button></div>
+<div class="langBar"><span id="langLabel">🌍 Language:</span><select id="langSelect" onchange="setLang(this.value)"><option value="en">English</option><option value="zu">isiZulu</option><option value="xh">isiXhosa</option><option value="af">Afrikaans</option><option value="st">Sesotho</option><option value="fr">Français</option><option value="sw">Kiswahili</option><option value="rn">Kirundi</option><option value="ar">Arabic / العربية</option><option value="de">German / Deutsch</option><option value="zh">Chinese / 中文</option></select></div>
+<div id="installBar"><span id="installText">Install TA Groups App like WhatsApp</span><br><button onclick="installApp()" id="installBtn">⬇️ INSTALL APP NOW</button></div>
 
 <div id="authScreen">
 <div style="text-align:center; margin-bottom:10px;">
-  <div style="font-size:70px;">🌅</div>
+  <div style="width:72px;height:72px;background:#0a6b2e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;letter-spacing:2px;margin:0 auto 8px;border-radius:12px;border:3px solid #b8860b">TA</div>
   <div style="font-size:22px; font-weight:bold; color:#0a6b2e;">TEAM ALLAN</div>
-  <div style="font-size:13px; color:#b8860b; font-weight:bold;">TA.TOGETHER WE RISE • MANY GROUPS,ONE PLATFORM</div>
+  <div style="font-size:16px; font-weight:800; color:#111; letter-spacing:2px;">TA GROUPS</div>
+  <div style="font-size:13px; color:#b8860b; font-weight:bold;">TOGETHER WE RISE • MANY GROUPS, ONE APP</div>
 </div>
 <div style="display:flex;gap:6px"><button class="tabBtn active" id="tabLogin" onclick="showAuth('login')">🔐 LOGIN</button><button class="tabBtn" id="tabSignup" onclick="showAuth('signup')">➕ CREATE GROUP</button><button class="tabBtn" id="tabJoin" onclick="showAuth('join')">👥 JOIN GROUP</button></div>
 <div id="loginBox" class="card">
-<p style="text-align:center">Login To Your Group - Need 3 Things: Username + Password + Group Code</p>
+<p style="text-align:center" id="loginTitle">Login To Your Group - Need 3 Things: Username + Password + Group Code</p>
 <input id="lu" placeholder="Username">
 <div class="passWrap"><input id="lp" type="password" placeholder="Password"><span class="eye" onclick="togglePass('lp')">👁️</span></div>
 <input id="lgCode" placeholder="Group Code / PIN e.g. UMO-1234">
-<label><input type="checkbox" id="remember" style="width:auto"> Remember Me</label>
-<button onclick="doLogin()">🔐 LOGIN</button>
-<button class="blue" onclick="showForgot()">🔑 Forgot Password?</button>
+<label><input type="checkbox" id="remember" style="width:auto"> <span id="rememberText">Remember Me</span></label>
+<button onclick="doLogin()" id="loginBtn">🔐 LOGIN</button>
+<button class="blue" onclick="showForgot()" id="forgotBtn">🔑 Forgot Password?</button>
 <p id="loginMsg" style="color:red;text-align:center"></p>
 <p style="font-size:12px;text-align:center;color:#666">New user! Contact your admin</p>
 </div>
@@ -120,8 +122,8 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 </div>
 
 <div id="mainApp" style="display:none">
-<h1>🇿🇦 <span id="groupName">UMOJA</span></h1>
-<p style="text-align:center">Welcome <b id="whoIs"></b> <span id="roleBadge" class="badge"></span> | Code: <b id="showCode"></b> | <a href="#" onclick="logout()">Logout</a></p>
+<h1>🇿🇦 <span id="groupName">TA GROUPS</span></h1>
+<p style="text-align:center"><span id="welcomeText">Welcome</span> <b id="whoIs"></b> <span id="roleBadge" class="badge"></span> | Code: <b id="showCode"></b> | <a href="#" onclick="logout()">Logout</a></p>
 <p style="text-align:center"><span id="monthlyLabel"></span> | Members: <span id="memberCountLabel"></span> | 🟢 Live</p>
 <div style="display:flex;gap:6px"><button onclick="showPage('home')" style="flex:1">🏠 Home</button><button id="settingsBtn" onclick="showPage('settings')" style="flex:1;background:#333">⚙️ Settings</button></div>
 <div id="homePage">
@@ -150,8 +152,30 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 <script>
 const firebaseConfig={apiKey:"AIzaSyCwY2c1eaSal-dgkIee1Xc474Y0r8Be6hM",authDomain:"umoja-ni-nguvu-899db.firebaseapp.com",projectId:"umoja-ni-nguvu-899db",storageBucket:"umoja-ni-nguvu-899db.firebasestorage.app",messagingSenderId:"588138351826",appId:"1:588138351826:web:a3f31eb0cfe3a287f6b10b"};
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
-const EMAILJS_PUBLIC="IUR6U8ojiRUecAqhhH", EMAILJS_SERVICE="service_rjq7da5", EMAILJS_TEMPLATE="template_4i7kx48";
+const EMAILJS_PUBLIC="IUR6U8ojiRUecAqhhH", EMAILJS_SERVICE="service_rjq7da5", EMAILJS_TEMPLATE="template_2zvfht9";
 try{ emailjs.init(EMAILJS_PUBLIC);}catch(e){}
+// --- LANGUAGES ---
+const TRANSLATIONS={
+en:{langLabel:"🌍 Language:",installText:"Install TA Groups App like WhatsApp",installBtn:"⬇️ INSTALL APP NOW",tabLogin:"🔐 LOGIN",tabSignup:"➕ CREATE GROUP",tabJoin:"👥 JOIN GROUP",loginTitle:"Login To Your Group - Need 3 Things: Username + Password + Group Code",rememberText:"Remember Me",loginBtn:"🔐 LOGIN",forgotBtn:"🔑 Forgot Password?",welcomeText:"Welcome"},
+zu:{langLabel:"🌍 Ulimi:",installText:"Faka Uhlelo lwe-TA Groups njenge WhatsApp",installBtn:"⬇️ FAKA UHLELO MANJE",tabLogin:"🔐 NGENA",tabSignup:"➕ DALA IQEMBU",tabJoin:"👥 JOYINA IQEMBU",loginTitle:"Ngena Eqenjini Lakho - Igama + Iphasiwedi + Ikhodi Yeqembu",rememberText:"Ngikhumbule",loginBtn:"🔐 NGENA",forgotBtn:"🔑 Ukhohlwe Iphasiwedi?",welcomeText:"Sawubona"},
+xh:{langLabel:"🌍 Ulwimi:",installText:"Faka i-App ye-TA Groups njenge WhatsApp",installBtn:"⬇️ FAKA I-APP NGOKU",tabLogin:"🔐 NGENA",tabSignup:"➕ YENZA IQELA",tabJoin:"👥 JOYINA IQELA",loginTitle:"Ngena Eqeleni Lakho - Igama + Iphasiwedi + Ikhowudi Yeqela",rememberText:"Ndikhumbule",loginBtn:"🔐 NGENA",forgotBtn:"🔑 Ulibele Iphasiwedi?",welcomeText:"Molo"},
+af:{langLabel:"🌍 Taal:",installText:"Installeer TA Groups App soos WhatsApp",installBtn:"⬇️ INSTALLEER APP NOU",tabLogin:"🔐 TEKEN IN",tabSignup:"➕ SKEP GROEP",tabJoin:"👥 SLUIT AAN BY GROEP",loginTitle:"Teken in by Jou Groep - Gebruikersnaam + Wagwoord + Groepkode",rememberText:"Onthou My",loginBtn:"🔐 TEKEN IN",forgotBtn:"🔑 Wagwoord Vergeet?",welcomeText:"Welkom"},
+st:{langLabel:"🌍 Puo:",installText:"Kenya TA Groups App jwalo ka WhatsApp",installBtn:"⬇️ KENYA APP JWALE",tabLogin:"🔐 KENA",tabSignup:"➕ BOPA SEHLOPHA",tabJoin:"👥 KENA SEHLOPHENG",loginTitle:"Kena Sehlopheng sa Hao - Lebitso + Phasewete + Khoutu ya Sehlopha",rememberText:"Nkgopole",loginBtn:"🔐 KENA",forgotBtn:"🔑 O lebetse Phasewete?",welcomeText:"Rea o amohela"},
+fr:{langLabel:"🌍 Langue:",installText:"Installez l'appli TA Groups comme WhatsApp",installBtn:"⬇️ INSTALLER MAINTENANT",tabLogin:"🔐 CONNEXION",tabSignup:"➕ CRÉER GROUPE",tabJoin:"👥 REJOINDRE GROUPE",loginTitle:"Connexion à Ton Groupe - Nom + Mot de passe + Code Groupe",rememberText:"Se souvenir de moi",loginBtn:"🔐 CONNEXION",forgotBtn:"🔑 Mot de passe oublié?",welcomeText:"Bienvenue"},
+sw:{langLabel:"🌍 Lugha:",installText:"Sakinisha App ya TA Groups kama WhatsApp",installBtn:"⬇️ SAKINISHA SASA",tabLogin:"🔐 INGIA",tabSignup:"➕ UNDA KIKUNDI",tabJoin:"👥 JIUNGE NA KIKUNDI",loginTitle:"Ingia Kwenye Kikundi Chako - Jina + Nenosiri + Msimbo wa Kikundi",rememberText:"Nikumbuke",loginBtn:"🔐 INGIA",forgotBtn:"🔑 Umesahau Nenosiri?",welcomeText:"Karibu"},
+rn:{langLabel:"🌍 Ururimi:",installText:"Shiramwo App ya TA Groups nka WhatsApp",installBtn:"⬇️ SHIRAMWO APP UBU",tabLogin:"🔐 INJIRA",tabSignup:"➕ REMA ITSINDA",tabJoin:"👥 INJIRA MU ITSINDA",loginTitle:"Injira Mu Itsinda Ryawe - Izina + Ijambo ry'ibanga + Kode y'Itsinda",rememberText:"Nyibuka",loginBtn:"🔐 INJIRA",forgotBtn:"🔑 Wibagiye Ijambo ry'ibanga?",welcomeText:"Murakaza neza"},
+ar:{langLabel:"🌍 اللغة:",installText:"ثبّت تطبيق TA Groups مثل واتساب",installBtn:"⬇️ ثبّت التطبيق الآن",tabLogin:"🔐 دخول",tabSignup:"➕ إنشاء مجموعة",tabJoin:"👥 الانضمام لمجموعة",loginTitle:"دخول إلى مجموعتك - اسم المستخدم + كلمة السر + كود المجموعة",rememberText:"تذكرني",loginBtn:"🔐 دخول",forgotBtn:"🔑 نسيت كلمة السر؟",welcomeText:"أهلاً"},
+de:{langLabel:"🌍 Sprache:",installText:"Installiere die TA Groups App wie WhatsApp",installBtn:"⬇️ APP JETZT INSTALLIEREN",tabLogin:"🔐 ANMELDEN",tabSignup:"➕ GRUPPE ERSTELLEN",tabJoin:"👥 GRUPPE BEITRETEN",loginTitle:"Anmelden bei Deiner Gruppe - Benutzername + Passwort + Gruppen-Code",rememberText:"Angemeldet bleiben",loginBtn:"🔐 ANMELDEN",forgotBtn:"🔑 Passwort vergessen?",welcomeText:"Willkommen"},
+zh:{langLabel:"🌍 语言:",installText:"像 WhatsApp 一样安装 TA Groups 应用",installBtn:"⬇️ 立即安装应用",tabLogin:"🔐 登录",tabSignup:"➕ 创建小组",tabJoin:"👥 加入小组",loginTitle:"登录你的小组 - 用户名 + 密码 + 小组代码",rememberText:"记住我",loginBtn:"🔐 登录",forgotBtn:"🔑 忘记密码?",welcomeText:"欢迎"}
+};
+const PLACEHOLDER_MAP={
+"Username":{zu:"Igama",xh:"Igama",af:"Gebruikersnaam",st:"Lebitso",fr:"Nom d'utilisateur",sw:"Jina",rn:"Izina",ar:"اسم المستخدم",de:"Benutzername",zh:"用户名"},
+"Password":{zu:"Iphasiwedi",xh:"Iphasiwedi",af:"Wagwoord",st:"Phasewete",fr:"Mot de passe",sw:"Nenosiri",rn:"Ijambo ry'ibanga",ar:"كلمة السر",de:"Passwort",zh:"密码"},
+"Group Code / PIN e.g. UMO-1234":{zu:"Ikhodi Yeqembu e.g. UMO-1234",xh:"Ikhowudi Yeqela e.g. UMO-1234",af:"Groepkode bv. UMO-1234",st:"Khoutu ya Sehlopha e.g. UMO-1234",fr:"Code Groupe ex. UMO-1234",sw:"Msimbo wa Kikundi mf. UMO-1234",rn:"Kode y'Itsinda urugero UMO-1234",ar:"كود المجموعة مثل UMO-1234",de:"Gruppen-Code z.B. UMO-1234",zh:"小组代码 例如 UMO-1234"},
+"Your Username e.g. Thandeka":{zu:"Igama Lakho e.g. Thandeka",xh:"Igama Lakho e.g. Thandeka",af:"Jou Gebruikersnaam bv. Thandeka",st:"Lebitso la Hao e.g. Thandeka",fr:"Ton Nom ex. Thandeka",sw:"Jina Lako mf. Thandeka",rn:"Izina ryawe urugero Thandeka",ar:"اسم المستخدم الخاص بك مثل Thandeka",de:"Dein Benutzername z.B. Thandeka",zh:"你的用户名 例如 Thandeka"},
+"e.g. UMO-1234":{zu:"e.g. UMO-1234",xh:"e.g. UMO-1234",af:"bv. UMO-1234",st:"e.g. UMO-1234",fr:"ex. UMO-1234",sw:"mf. UMO-1234",rn:"urugero UMO-1234",ar:"مثل UMO-1234",de:"z.B. UMO-1234",zh:"例如 UMO-1234"}
+};
+function setLang(l){localStorage.setItem('ta_groups_lang',l);const t=TRANSLATIONS[l]||TRANSLATIONS.en;for(const k in t){const el=document.getElementById(k);if(el)el.textContent=t[k];}document.getElementById('langSelect').value=l;document.documentElement.dir=(l==='ar')?'rtl':'ltr';document.documentElement.lang=l;document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(inp=>{const orig=inp.getAttribute('data-en')||inp.placeholder;if(!inp.getAttribute('data-en'))inp.setAttribute('data-en',orig);if(l==='en'){inp.placeholder=orig;return;}if(PLACEHOLDER_MAP[orig]&&PLACEHOLDER_MAP[orig][l])inp.placeholder=PLACEHOLDER_MAP[orig][l];});}
 let members=[],contribs=[],helps=[],users=[],logs=[],currentGroup=null,currentUser=null,role='',deferredPrompt=null,allGroups=[];
 function genCode(){return "UMO-"+Math.floor(1000+Math.random()*9000);}
 function showAuth(which){['login','signup','join'].forEach(w=>{document.getElementById(w+'Box').style.display=w===which?'block':'none';document.getElementById('tab'+w.charAt(0).toUpperCase()+w.slice(1)).classList.toggle('active',w===which);});document.getElementById('forgotBox').style.display='none';}
@@ -188,14 +212,14 @@ async function sendResetCode(){
     await db.collection('passwordResets').add({userId:userDoc.id,groupId:g.id,groupCode:code,username:u,email:email,code:resetCode,used:false,expiresAt:Date.now()+15*60*1000,createdAt:new Date().toISOString()});
     let sent=false;
     try{
-      await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:email,to_name:u,from_name:"Team Allan",reply_to:"allanmiclin@gmail.com",group_name:g.group,group_code:code,owner_name:u,message:`Hello ${u}, Your Umoja Ni Nguvu password reset code for group "${g.group}" (${code}) is: ${resetCode}. It expires in 15 minutes. If you did not ask for this, ignore this email.`});
+      await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:email,to_name:u,name:u,from_name:"Team Allan",from_email:"allanmiclin@gmail.com",reply_to:"allanmiclin@gmail.com",email:email,group_name:g.group,group_code:code,owner_name:u,title:"Password Reset",message:`Hello ${u}, Your TA Groups password reset code for group "${g.group}" (${code}) is: ${resetCode}. It expires in 15 minutes. If you did not ask for this, ignore this email.`});
       sent=true;
-    }catch(e){ console.log("Email failed",e); }
+    }catch(e){ alert("EmailJS Error: "+(e.text||e.message||JSON.stringify(e))); }
     document.getElementById('resetStep2').style.display='block';
     if(sent){
       document.getElementById('forgotMsg').innerHTML='<span class="green">✅ Code sent to '+email+'! Check inbox / spam. Enter it below.</span>';
     } else {
-      document.getElementById('forgotMsg').innerHTML='<span class="red">Email failed to send. Check your EmailJS Template uses {{message}} and {{to_email}}. For testing, your code is: <b>'+resetCode+'</b></span>';
+      document.getElementById('forgotMsg').innerHTML='<span class="red">Email failed. Testing code: <b>'+resetCode+'</b></span>';
     }
   }catch(e){ document.getElementById('forgotMsg').innerHTML='<span class="red">Error: '+e.message+'</span>'; }
 }
@@ -231,8 +255,8 @@ function logout(){
   window.scrollTo(0,0);
 }
 async function sendCodeEmail(toEmail,groupName,code,ownerName){
-  let msg=`Hello ${ownerName}, Your Umoja Group "${groupName}" Code is: ${code}. Share this code with your members to join. Waiting for approval from Alain.`;
-  try{ await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:toEmail,group_name:groupName,group_code:code,owner_name:ownerName,message:msg}); return true;}catch(e){console.log("Email failed",e);}
+  let msg=`Hello ${ownerName}, Your TA Groups "${groupName}" Code is: ${code}. Share this code with your members to join. Waiting for approval from Alain.`;
+  try{ await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:toEmail,to_name:ownerName,name:ownerName,from_name:"Team Allan",from_email:"allanmiclin@gmail.com",reply_to:"allanmiclin@gmail.com",email:toEmail,group_name:groupName,group_code:code,owner_name:ownerName,title:"Group Code",message:msg}); return true;}catch(e){alert("EmailJS Error: "+(e.text||e.message||JSON.stringify(e)));}
   return false;
 }
 async function doSignup(){
@@ -250,7 +274,7 @@ async function doSignup(){
   document.getElementById('signupResult').innerHTML=`✅ Group Created!<br><b>Your Group Code: ${code}</b><br><b>Your Username: ${user}</b><br><b>Your Password: ${pass}</b><br>SAVE ALL 3 - you need all 3 to login!<br>Group: ${group}<br>${sent?'📧 Code sent to '+email:'⚠️ Email failed - SAVE this code now, check EmailJS Template'}<br><br>⏳ <b>Waiting for Alain to APPROVE you.</b> You cannot login until approved.<br><button onclick="shareWhatsApp('${code}','${group}')" style="background:#25D366">📲 Share Code on WhatsApp</button>`;
   document.getElementById('signupMsg').innerHTML='';
 }
-function shareWhatsApp(code,group){let t=encodeURIComponent(`Hello! My Umoja Group "${group}" Code is: ${code}. Please approve me.`);window.open(`https://wa.me/27600000000?text=${t}`,'_blank');}
+function shareWhatsApp(code,group){let t=encodeURIComponent(`Hello! My TA Groups "${group}" Code is: ${code}. Please approve me.`);window.open(`https://wa.me/27600000000?text=${t}`,'_blank');}
 async function loadGroups(){let s=await db.collection('groups').get();allGroups=s.docs.map(d=>({id:d.id,...d.data()}));renderSuper();}
 function renderSuper(){
   let pending=allGroups.filter(g=>g.status==="pending");
@@ -277,7 +301,6 @@ if(user.blocked) return document.getElementById('loginMsg').innerText='⛔ Accou
 if(document.getElementById('remember').checked) localStorage.setItem('umoja_remember',JSON.stringify({name:u,pass:p,code})); else localStorage.removeItem('umoja_remember');
 enterApp(g,user);
 }
-// === FIXED JOIN - MEMBER CREATES OWN ACCOUNT, NEVER USES SECRETARY PASSWORD ===
 async function doJoin(){
 let code=document.getElementById('jCode').value.trim().toUpperCase(),u=document.getElementById('jUser').value.trim(),p=document.getElementById('jPass').value.trim();
 if(!code||!u||!p) return document.getElementById('joinMsg').innerText='Fill Code + Username + Your OWN Password';
@@ -323,6 +346,7 @@ db.collection('logs').where('groupId','==',currentGroup.id).orderBy('time','desc
 }
 function showPage(p){document.getElementById('homePage').style.display=p==='home'?'block':'none';document.getElementById('settingsPage').style.display=p==='settings'?'block':'none';if(p==='settings')renderUsers();}
 window.onload=async()=>{
+let savedLang=localStorage.getItem('ta_groups_lang');if(savedLang)setLang(savedLang);
 let saved=localStorage.getItem('umoja_remember');
 if(saved){let u=JSON.parse(saved);document.getElementById('lu').value=u.name;document.getElementById('lp').value=u.pass;document.getElementById('lgCode').value=u.code;}
 };
@@ -393,7 +417,7 @@ function showReceipt(name,month,amt,status,proof){
 let date=new Date().toLocaleString();
 document.getElementById('receiptArea').innerHTML=`<div class="receiptBox"><h3>🧾 RECEIPT - ${currentGroup.group}</h3><p>Group Code: ${currentGroup.code}<br>Date: ${date}<br>Member: <b>${name}</b><br>Month: ${month}<br>Amount: <b>R${amt}</b><br>Status: ${status==='pending'?'<span class="red">⏳ PENDING - Waiting for Secretary to approve proof</span>':'<span class="green">✅ APPROVED</span>'}<br>Received by: ${currentUser.name}</p>${proof?`<img src="${proof}" class="proofImg">`:''}<button style="background:#25D366" onclick="shareReceipt('${name}','${month}',${amt})">📲 Share Receipt on WhatsApp</button><button class="grey" onclick="window.print()">🖨️ Print Receipt</button></div>`;
 }
-function shareReceipt(name,month,amt){let t=encodeURIComponent(`🧾 RECEIPT - ${currentGroup.group} (${currentGroup.code})\nMember: ${name}\nMonth: ${month}\nAmount: R${amt}\nReceived by: ${currentUser.name}\nThank you! - Team Allan / UMOJA`);window.open(`https://wa.me/?text=${t}`,'_blank');}
+function shareReceipt(name,month,amt){let t=encodeURIComponent(`🧾 RECEIPT - ${currentGroup.group} (${currentGroup.code})\nMember: ${name}\nMonth: ${month}\nAmount: R${amt}\nReceived by: ${currentUser.name}\nThank you! - Team Allan / TA Groups`);window.open(`https://wa.me/?text=${t}`,'_blank');}
 async function approveContrib(id,name,amt){if(role==='member')return;if(!confirm('Approve R'+amt+' for '+name+'? Check proof photo.'))return;await db.collection('contribs').doc(id).update({status:'approved'});await logActivity('Approved R'+amt+' for '+name);}
 async function rejectContrib(id,name){if(role==='member')return;if(!confirm('Reject / Delete this payment for '+name+'?'))return;await db.collection('contribs').doc(id).delete();await logActivity('Rejected / Deleted payment for '+name);}
 async function editContrib(id,oldAmt){if(role==='member')return;let na=prompt('Correct amount - old was R'+oldAmt,oldAmt);if(na===null)return;await db.collection('contribs').doc(id).update({amount:Number(na)});await logActivity('Edited contribution from R'+oldAmt+' to R'+na);}
@@ -410,7 +434,7 @@ owers.forEach((o,i)=>{setTimeout(()=>{let phone=(o.m.phone||'').replace(/\D/g,''
 }
 function downloadPDF(){
 let totalC=contribs.filter(c=>c.status!=='pending').reduce((a,b)=>a+b.amount,0), totalH=helps.reduce((a,b)=>a+b.amount,0);
-let html=`<div style="font-family:Arial;padding:20px"><h1 style="text-align:center;color:#0a6b2e">🤝🌅 TEAM ALLAN - UMOJA</h1><h2 style="text-align:center">${currentGroup.group}</h2><p style="text-align:center">Code: ${currentGroup.code} | Owner: ${currentGroup.ownerName} | Date: ${new Date().toLocaleString()}</p><hr><p><b>Members:</b> ${members.length} / ${currentGroup.maxMembers} | <b>Collected (Approved):</b> R${totalC} | <b>Help Given:</b> R${totalH} | <b>Balance:</b> R${totalC-totalH}</p><h3>Members</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Name</th><th>Phone</th></tr>${members.map(m=>`<tr><td>${m.name}</td><td>${m.phone||''}</td></tr>`).join('')}</table><h3>Contributions (Approved Only)</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Member</th><th>Month</th><th>Amount</th><th>Status</th></tr>${contribs.map(c=>`<tr><td>${c.name}</td><td>${c.month}</td><td>R${c.amount}</td><td>${c.status||'approved'}</td></tr>`).join('')}</table><h3>Help Given</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Member</th><th>Amount</th><th>Date - Reason</th></tr>${helps.map(h=>`<tr><td>${h.name}</td><td>R${h.amount}</td><td>${h.date||''} - ${h.reason||''}</td></tr>`).join('')}</table><p style="text-align:center;margin-top:20px;font-size:12px;color:#666">Generated by Team Allan - UMOJA | TOGETHER WE RISE • MANY GROUPS, ONE PLATFORM</p></div>`;
+let html=`<div style="font-family:Arial;padding:20px"><h1 style="text-align:center;color:#0a6b2e">🤝🌅 TEAM ALLAN - TA GROUPS</h1><h2 style="text-align:center">${currentGroup.group}</h2><p style="text-align:center">Code: ${currentGroup.code} | Owner: ${currentGroup.ownerName} | Date: ${new Date().toLocaleString()}</p><hr><p><b>Members:</b> ${members.length} / ${currentGroup.maxMembers} | <b>Collected (Approved):</b> R${totalC} | <b>Help Given:</b> R${totalH} | <b>Balance:</b> R${totalC-totalH}</p><h3>Members</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Name</th><th>Phone</th></tr>${members.map(m=>`<tr><td>${m.name}</td><td>${m.phone||''}</td></tr>`).join('')}</table><h3>Contributions (Approved Only)</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Member</th><th>Month</th><th>Amount</th><th>Status</th></tr>${contribs.map(c=>`<tr><td>${c.name}</td><td>${c.month}</td><td>R${c.amount}</td><td>${c.status||'approved'}</td></tr>`).join('')}</table><h3>Help Given</h3><table border="1" cellpadding="6" cellspacing="0" width="100%"><tr><th>Member</th><th>Amount</th><th>Date - Reason</th></tr>${helps.map(h=>`<tr><td>${h.name}</td><td>R${h.amount}</td><td>${h.date||''} - ${h.reason||''}</td></tr>`).join('')}</table><p style="text-align:center;margin-top:20px;font-size:12px;color:#666">Generated by Team Allan - TA Groups | TOGETHER WE RISE • MANY GROUPS, ONE APP</p></div>`;
 let w=window.open('','','width=800,height=900');w.document.write(html);w.document.close();setTimeout(()=>{w.print();},500);
 }
 function downloadCSV(type){
@@ -421,7 +445,7 @@ if(type==='members'){csv="Group,Member Name,Phone,Address,Join Date\n"+members.m
 if(type==='contribs'){csv="Group,Member,Month,Amount,Status\n"+contribs.map(c=>`"${currentGroup.group}","${c.name}","${c.month}",${c.amount},"${c.status||'approved'}"`).join("\n");filename=`${currentGroup.group}-Contributions.csv`;}
 if(type==='helps'){csv="Group,Helped Member,Amount,Date,Reason\n"+helps.map(h=>`"${currentGroup.group}","${h.name}",${h.amount},"${h.date||''}","${h.reason||''}"`).join("\n");filename=`${currentGroup.group}-Help.csv`;}
 if(type==='full'){
-csv=`UMOJA NI NGUVU - GROUP PROOF REPORT\nGroup,${currentGroup.group}\nCode,${currentGroup.code}\nOwner,${currentGroup.ownerName}\nSecretary,${currentGroup.secName}\nTotal Members,${members.length} / ${currentGroup.maxMembers}\nTotal Collected (Approved),R${totalC}\nTotal Help Given,R${totalH}\nBalance Left,R${totalC-totalH}\n\nMEMBERS\nName,Phone\n`+members.map(m=>`"${m.name}","${m.phone||''}"`).join("\n")+`\n\nCONTRIBUTIONS\nMember,Month,Amount,Status\n`+contribs.map(c=>`"${c.name}","${c.month}",${c.amount},"${c.status||'approved'}"`).join("\n")+`\n\nHELP GIVEN\nMember,Amount,Date,Reason\n`+helps.map(h=>`"${h.name}",${h.amount},"${h.date||''}","${h.reason||''}"`).join("\n");
+csv=`TA GROUPS - GROUP PROOF REPORT\nGroup,${currentGroup.group}\nCode,${currentGroup.code}\nOwner,${currentGroup.ownerName}\nSecretary,${currentGroup.secName}\nTotal Members,${members.length} / ${currentGroup.maxMembers}\nTotal Collected (Approved),R${totalC}\nTotal Help Given,R${totalH}\nBalance Left,R${totalC-totalH}\n\nMEMBERS\nName,Phone\n`+members.map(m=>`"${m.name}","${m.phone||''}"`).join("\n")+`\n\nCONTRIBUTIONS\nMember,Month,Amount,Status\n`+contribs.map(c=>`"${c.name}","${c.month}",${c.amount},"${c.status||'approved'}"`).join("\n")+`\n\nHELP GIVEN\nMember,Amount,Date,Reason\n`+helps.map(h=>`"${h.name}",${h.amount},"${h.date||''}","${h.reason||''}"`).join("\n");
 filename=`${currentGroup.group}-FULL-REPORT.csv`;
 }
 let blob=new Blob([csv],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();alert('Downloaded '+filename+' - You can share it on WhatsApp / Print it');
@@ -444,6 +468,7 @@ let month=document.getElementById('checkMonth')?document.getElementById('checkMo
 }
 window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBar').style.display='block';});
 async function installApp(){if(deferredPrompt){deferredPrompt.prompt();let r=await deferredPrompt.userChoice;if(r.outcome==='accepted')document.getElementById('installBar').style.display='none';deferredPrompt=null;}else{alert('On Chrome: Tap 3 dots ⋮ > Add to Home Screen / Install App');}}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(()=>console.log('SW ok')).catch(e=>console.log('SW fail',e));});}
 </script>
 </body>
 </html>
